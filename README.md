@@ -43,6 +43,7 @@ stop the demo with Ctrl-C, and Preview shows made-up songs. The demo has no logi
 - **Edit, duplicate and delete** the smart playlists already in the folder. A file made by hand with settings
   the form can't show (grouped rules, several sort fields, `offset`) gets a Delete button only, so saving from
   the form never loses them.
+
 Each playlist is a Navidrome smart playlist file (`<name>.nsp`), so you can also open and change it by hand.
 
 ## Safety
@@ -56,17 +57,22 @@ Each playlist is a Navidrome smart playlist file (`<name>.nsp`), so you can also
   the setup page answers, and it saves only with the setup code from the log. See [Opening the page to other devices](#opening-the-page-to-other-devices).
 - **In Navidrome, with an account only.** Without a Navidrome account it only writes files. With one,
   Preview makes a private temporary playlist and deletes it straight away, and deleting or renaming a
-  playlist on the page also removes the old one in Navidrome.
+  playlist on the page also removes the old one in Navidrome. Navidrome matches it by file name, so a smart
+  playlist with the same file name in another folder Navidrome imports from is removed too.
 
 ## What you need
 
 - Navidrome, with a version that reads smart playlist (`.nsp`) files. Navidrome still calls smart playlists
-  a beta feature.
+  a beta feature. PlaylistMaker is tested with Navidrome 0.65.0.
 - A folder Navidrome imports playlists from. By default Navidrome imports playlists found inside its music
   folder, so a `Playlists` folder in your music library works. If you have set Navidrome's `PlaylistsPath`,
   use one of the folders it names.
 - Optional: a Navidrome admin account of PlaylistMaker's own, for Preview and for deleting in Navidrome too.
 - Docker, on the machine that holds that folder: a PC or Mac with Docker Desktop, a NAS, Unraid or Linux.
+
+Tested on Linux, on Docker Desktop for Windows and for an Intel Mac, and on a QNAP NAS. Apple silicon,
+Unraid, Synology, TrueNAS and Portainer should work the same way but have not been tried; a report in the
+issues, good or bad, is welcome.
 
 ## Install
 

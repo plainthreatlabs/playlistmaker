@@ -52,6 +52,10 @@ _good_logins = set()        # digests of Authorization headers that matched, so 
 LOGIN_WAIT = 2.0
 _login_lock = threading.Lock()
 _login_queue = threading.BoundedSemaphore(8)
+# Logins refused unchecked because the queue was full: counted, and logged at most once a minute, so a flood
+# can't fill the log.
+_busy = {"n": 0, "logged": 0.0}
+_busy_lock = threading.Lock()
 _settings_lock = threading.Lock()
 
 
@@ -273,7 +277,8 @@ def check_navidrome(url, user, password):
 
 
 def basic_ok(header):
-    """True when `header` is the right HTTP Basic login. Never true without a page password."""
+    """True when `header` is the right HTTP Basic login. Never true without a page password. None (also
+    false) when too many logins are waiting and this one was refused without being checked."""
     if not (PAGE_PASSWORD or PAGE_HASH) or not (header or "").startswith("Basic "):
         return False
     # keyed on the password in use too, so a login checked against the old one just before a change can't
@@ -282,7 +287,7 @@ def basic_ok(header):
     if digest in _good_logins:
         return True
     if not _login_queue.acquire(blocking=False):    # a flood: refused unchecked, so it can't pile up threads
-        return False
+        return None
     try:
         with _login_lock:
             if _login_matches(header):
@@ -292,6 +297,16 @@ def basic_ok(header):
             return False
     finally:
         _login_queue.release()
+
+
+def _log_busy(address):
+    with _busy_lock:
+        _busy["n"] += 1
+        now = time.monotonic()
+        if _busy["logged"] and now - _busy["logged"] < 60:
+            return
+        n, _busy["n"], _busy["logged"] = _busy["n"], 0, now
+    log(f"{n} page login(s) refused unchecked, too many at once; the last from {address}")
 
 
 def _login_matches(header):
@@ -306,8 +321,8 @@ def _login_matches(header):
 
 
 def safe_name(name):
-    name = re.sub(r"\s+", " ", BAD_NAME.sub(" ", name or "")).strip().strip(".")
-    return name[:80]
+    name = re.sub(r"\s+", " ", BAD_NAME.sub(" ", name or "")).strip(" .")     # "../x" is "x", not " x"
+    return name[:80].rstrip(" .")
 
 
 def path_for(name):
@@ -388,7 +403,7 @@ def parse_rules(form):
 def list_playlists():
     out = []
     try:
-        names = sorted(f for f in os.listdir(DIR) if f.lower().endswith(".nsp"))
+        names = sorted(f for f in os.listdir(DIR) if f.endswith(".nsp"))   # as path_for() names them
     except OSError:
         return out
     for f in names:
@@ -806,9 +821,12 @@ class Handler(pk.PageHandler):
             self.reply(303, "", headers={"Location": "/setup"})
             return True
         auth = self.headers.get("Authorization")
-        if basic_ok(auth):
+        ok = basic_ok(auth)
+        if ok:
             return False
-        if auth:        # a browser's first request has none, so only a login that was tried and wrong is logged
+        if ok is None:
+            _log_busy(self.client_address[0])
+        elif auth:      # a browser's first request has none, so only a login that was tried and wrong is logged
             log(f"wrong page login from {self.client_address[0]}")      # never what was typed
         self.reply(401, "login needed", headers={"WWW-Authenticate": 'Basic realm="PlaylistMaker", charset="UTF-8"'})
         return True

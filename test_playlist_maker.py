@@ -223,6 +223,52 @@ class PageLogin(unittest.TestCase):
             pm.log = real
         self.assertEqual(said, ["wrong page login from 127.0.0.1"])
 
+    def test_names_that_point_outside_the_folder_go_nowhere(self):
+        outside = os.path.join(os.path.dirname(pm.DIR), "outside.nsp")
+        with open(outside, "w", encoding="utf-8") as f:
+            f.write("{}\n")
+        self.addCleanup(os.remove, outside)
+        for name in ("../outside", "..", ".", "..\\outside", "/etc/passwd"):
+            self.assertEqual(self.call("POST", "/delete", GOOD, {"name": name}).status, 404, name)
+        self.assertTrue(os.path.isfile(outside) and os.path.isfile(self.file))
+        self.assertEqual(self.call("POST", "/save", GOOD, {**SAVE, "name": "../outside"}).status, 303)
+        self.assertEqual(sorted(os.listdir(pm.DIR)), ["Keep.nsp", "outside.nsp"])      # saved inside, as "outside"
+        with open(outside, encoding="utf-8") as f:
+            self.assertEqual(f.read(), "{}\n")                                  # untouched
+
+    def test_a_rename_onto_another_playlist_is_refused(self):
+        self.assertEqual(self.call("POST", "/save", GOOD, SAVE).status, 303)     # "Test"
+        with open(pm.path_for("Test"), encoding="utf-8") as f:
+            before = f.read()
+        r = self.call("POST", "/save", GOOD, {**SAVE, "orig": "Keep"})          # Keep renamed to Test
+        self.assertEqual(r.status, 200)
+        self.assertIn("already exists", r.text)
+        with open(pm.path_for("Test"), encoding="utf-8") as f:
+            self.assertEqual(f.read(), before)
+        self.assertTrue(os.path.isfile(self.file))                              # Keep is still there
+
+    def test_only_lower_case_nsp_files_are_listed(self):
+        with open(os.path.join(pm.DIR, "Shouting.NSP"), "w", encoding="utf-8") as f:
+            f.write('{"name": "Shouting", "all": [{"contains": {"genre": "rock"}}]}\n')
+        self.assertEqual([name for name, _ in pm.list_playlists()], ["Keep"])
+
+    def test_a_flood_of_logins_is_logged_once_a_minute(self):
+        said = []
+        real, pm.log = pm.log, said.append
+        pm._busy.update(n=0, logged=0.0)
+        for _ in range(8):                                                       # every place in the queue taken
+            pm._login_queue.acquire()
+        try:
+            for _ in range(5):
+                self.assertEqual(self.call("GET", "/", GOOD).status, 401)
+        finally:
+            for _ in range(8):
+                pm._login_queue.release()
+            pm.log = real
+            pm._busy.update(n=0, logged=0.0)
+        self.assertEqual(said, ["1 page login(s) refused unchecked, too many at once; the last from 127.0.0.1"])
+        self.assertEqual(self.call("GET", "/", GOOD).status, 200)
+
     def test_delete_needs_the_login(self):
         self.assertEqual(self.call("POST", "/delete", form={"name": "Keep"}).status, 401)
         self.assertEqual(self.call("POST", "/delete", basic("playlistmaker", "wrong"), {"name": "Keep"}).status, 401)

@@ -9,7 +9,7 @@ PlaylistMaker writes smart playlist files (`.nsp`) into a folder, and Navidrome 
 playlist on its next scan. So you need:
 
 - **A Navidrome version that reads smart playlists.** Navidrome still calls them a beta feature; any recent
-  version has them.
+  version has them. PlaylistMaker is tested with Navidrome 0.65.0.
 - **A folder Navidrome imports playlists from.** By default Navidrome imports playlists found anywhere inside
   its music folder, so a new `Playlists` folder in your music library works, for example
   `/volume1/music/Playlists` or `/mnt/user/music/Playlists`. If you have set Navidrome's `PlaylistsPath`,

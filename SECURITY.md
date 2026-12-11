@@ -45,6 +45,8 @@ A release image is published only after the tests pass on the tagged commit (`.g
 - A wrong page login is written to the container log (`docker logs playlistmaker`) with the address it came
   from, never with what was typed, and waits 2 seconds, and new logins are checked one at a time, so
   the password can't be guessed quickly, even in parallel. A login that has worked once isn't held up.
+  When more than eight new logins wait at once, the rest are refused unchecked and counted in one log line
+  a minute, so a flood can't fill the log.
 - The setup page is the one page open without a login, and only until setup is done. Saving it needs a
   one-time code that is printed to the container log and is new at each start; a wrong code is written to the
   log and waits 2 seconds, one attempt at a time. It contacts the Navidrome address it is given only after

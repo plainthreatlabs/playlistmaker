@@ -76,7 +76,7 @@ Navidrome gives imported playlists to its first admin user, and the other users 
 is public. Tick **Visible to every Navidrome user** on a new playlist for that. Navidrome's
 `DefaultPlaylistPublicVisibility` option does the same for every imported playlist.
 
-Current versions of Navidrome read the tick; an older one ignores it and keeps the playlist private.
+Current versions of Navidrome read the tick (0.65.0 does); an older one ignores it and keeps the playlist private.
 Navidrome reads the tick only when it first imports a playlist, so the edit form doesn't offer it. To change
 it later, make the playlist public or private in Navidrome.
 
