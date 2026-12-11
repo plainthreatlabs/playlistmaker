@@ -90,5 +90,5 @@ docker compose pull
 docker compose up -d
 ```
 
-Your answers are in the data volume (`playlistmaker-data` in the Compose file) and your playlists in your playlists folder; both
-are kept.
+Your answers are in the data volume (`playlistmaker-data` in the Compose file) and your playlists in your
+playlists folder; both are kept.

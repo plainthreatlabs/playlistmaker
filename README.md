@@ -193,8 +193,10 @@ Updating is in your install guide (each has an **Updating** section).
   data volume. With the one-command install, `docker rm -f playlistmaker` and then
   `docker volume rm playlistmaker-data`. On a NAS, delete the project or stack and its volume (its name ends
   in `playlistmaker-data`). On Unraid, remove the container on the **Docker** tab and delete
-  `/mnt/user/appdata/playlistmaker`. Then remove the Navidrome account you made for it, if any. Your playlist
-  files stay in their folder, and the playlists stay in Navidrome until you delete them there.
+  `/mnt/user/appdata/playlistmaker`. The downloaded image stays until you delete it too:
+  `docker image rm ghcr.io/plainthreatlabs/playlistmaker`, or in Docker Desktop's **Images**. Then remove
+  the Navidrome account you made for it, if any. Your playlist files stay in their folder, and the
+  playlists stay in Navidrome until you delete them there.
 
 ## Tests
 
