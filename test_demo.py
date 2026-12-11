@@ -60,7 +60,7 @@ class Demo(unittest.TestCase):
             self.assertIn(nsp["name"], page)
         self.assertIn("navidrome.example.com", page)
         self.assertNotIn("real.example.com", page)
-        self.assertIn("can't show all of its settings", page)        # the hand-made one offers Delete only
+        self.assertIn("settings the form can't show", page)        # the hand-made one offers Delete only
 
     def test_save_and_delete_change_only_the_temporary_folder(self):
         form = {"name": "Demo test", "rf": "genre", "ro": "contains", "rv": "blues", "rv2": "", "sort": "random"}

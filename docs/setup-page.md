@@ -1,6 +1,6 @@
 # The setup page
 
-The setup page opens the first time PlaylistMaker starts. It is one page with four parts: the setup code, the page login, Navidrome's address and an optional Navidrome account. When you press
+The setup page opens the first time PlaylistMaker starts. It is one page with four parts: the setup code, the login for this page, Navidrome's address and an optional Navidrome account. When you press
 **Save and start** it checks your answers, tells you what is wrong if a check fails, and saves nothing until
 they all pass.
 
@@ -15,7 +15,7 @@ the log is; on any install, `docker logs playlistmaker` in a terminal on the mac
 it. The code is new every time PlaylistMaker starts. A wrong code saves nothing, and each wrong try waits a
 couple of seconds. After a wrong code, type the passwords again; the other boxes keep what you typed.
 
-## The page login
+## Login for this page
 
 A user name and a password of at least 10 characters, typed twice. Your browser asks for this login when you open the page
 (most browsers remember it until you close them). PlaylistMaker keeps only a salted hash of the password.
@@ -42,7 +42,7 @@ you start over (below): PlaylistMaker doesn't ask for a setup code again, even a
 
 ## Changing an answer later
 
-The page has a **Settings** link at the bottom. It shows the same boxes with your answers filled in, except
+The page has a **Settings** link under its title. It shows the same boxes with your answers filled in, except
 the passwords: a password box left empty keeps the saved password. To remove the Navidrome account, empty its
 user name. **Save settings** takes effect at once. If you change the page login, your browser asks for the new one.
 

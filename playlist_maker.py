@@ -459,42 +459,38 @@ BRAND_CSS = ('h1::before{content:"";display:inline-block;width:1.3em;height:1.3e
              f'background:url("data:image/svg+xml,{urllib.parse.quote(LOGO)}") center/contain no-repeat}}')
 ICON_HEADERS = {"Cache-Control": "public, max-age=86400"}
 
+# Labels, inputs, buttons, hints and the menu row come from pagekit, the same in every app; this is only what this
+# page has of its own.
 CSS = BRAND_CSS + """
-.pf{background:#fff;border:1px solid #e3e1da;border-radius:8px;padding:6px 18px 18px;margin:0 0 20px}
-.pf label{display:block;font-size:13.5px;font-weight:500;color:#6b6b66;margin:14px 0 4px}
-.pf input[type=text],.pf input[type=password],.pf input[type=number],.pf input[type=date],.pf select{font:inherit;width:100%;padding:9px 11px;
-  border:1px solid #cfccc3;border-radius:6px;background:#fff;color:#1f1f1c;min-height:42px}
-.pf input:focus-visible,.pf select:focus-visible{outline:2px solid #1a5fb4;outline-offset:2px}
-.pf fieldset{border:0;padding:0;margin:0}.pf legend{font-size:13.5px;font-weight:500;color:#6b6b66;padding:0;margin:14px 0 4px}
+.pf{background:#fff;border:1px solid %(line)s;border-radius:8px;padding:6px 18px 18px;margin:0 0 20px}
+.pf>h2:first-child{margin-top:18px}.head .cact{margin:0}
+.pf label{display:block;font-weight:600;font-size:13.5px;margin:14px 0 4px}
+.pf input[type=text],.pf input[type=password],.pf input[type=number],.pf input[type=date],.pf select{width:100%%;
+  padding:9px 11px;min-height:42px}
 .pf .row{display:grid;grid-template-columns:1.2fr 1.4fr 1.6fr auto;gap:8px;align-items:start;margin:0 0 8px}
 .pf .row .vals{display:flex;gap:8px}.pf .row .vals>*{flex:1;min-width:0}
-.pf .row .vals .unit{flex:none;align-self:center;color:#6b6b66;font-size:14px}
-.pf .rm{padding:9px 14px;min-height:42px}.pf .rm:hover,button.danger:hover{background:#f4f3ef}
+.pf .row .vals .unit{flex:none;align-self:center;color:%(muted)s;font-size:14px}
+.pf .rm{padding:9px 14px;min-height:42px}.pf .rm:hover{background:#f4f3ef}
 .pf .two{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
 .pf .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
 .pf .actions button,.pf .actions a.btn{padding:10px 18px;font-size:15px}
-a.btn{display:inline-block;font-size:14px;font-weight:500;border-radius:6px;border:1px solid #cfccc3;background:#fff;
-  color:#1f1f1c;text-decoration:none;padding:9px 16px;line-height:1.4}
-a.btn:hover{background:#f4f3ef}
 .starters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 14px;font-size:14px}
-label.tick{display:flex;gap:8px;align-items:center;margin:12px 0 0}
+label.tick{display:flex;gap:8px;align-items:center;margin:12px 0 0;font-weight:400;font-size:14.5px}
 ol.songs{margin:6px 0 0;padding-left:22px;line-height:1.6}
-button.danger{color:#b3261e;border-color:#e4b4b0}
 .mode{display:flex;gap:20px;flex-wrap:wrap;margin:4px 0 12px}.mode label{display:flex;gap:7px;align-items:center;margin:0;
-  font-size:14.5px;font-weight:500;color:#1f1f1c}
-.mode input{width:18px;height:18px;accent-color:#1f1f1c}
+  font-size:14.5px;font-weight:500}
 .rl{font-size:14.5px;margin-top:3px}
 @media (max-width:760px){
-  .pf .row{grid-template-columns:1fr;border:1px solid #e3e1da;border-radius:8px;padding:10px}
-  .pf .rm{width:100%}
+  .pf .row{grid-template-columns:1fr;border:1px solid %(line)s;border-radius:8px;padding:10px}
+  .pf .rm{width:100%%}
 }
 @media (max-width:640px){
   .pf{border-left:0;border-right:0;border-radius:0;margin-left:-16px;margin-right:-16px;padding:6px 16px 18px}
   .pf .two{grid-template-columns:1fr}
-  .pf .actions,.pf .actions button,.pf .actions a.btn{width:100%;text-align:center}
-  .cact a.btn{width:100%;text-align:center;padding:12px 16px}
+  .pf .actions,.pf .actions button,.pf .actions a.btn{width:100%%;text-align:center}
+  .cact a.btn{width:100%%;text-align:center;padding:12px 16px}
 }
-"""
+""" % {"line": pk.LINE, "muted": pk.MUTED}
 
 JS = """
 var FIELDS=%FIELDS%, OPS=%OPS%, INIT=%INIT%, DIRS=%DIRS%, NDAUTO=%NDAUTO%;
@@ -626,18 +622,30 @@ def preview_html(nsp, total, songs):
     if used & PER_USER:
         text += pk.note("Loved, ratings and plays are those of the Navidrome account PlaylistMaker signs in with; "
                         "the real playlist uses its owner's.")
-    return pk.section("Preview", pk.GREEN, anchor="preview") + pk.cards([pk.card(pk.esc(head), pk.esc(sub), [], text)])
+    return pk.section("Preview", anchor="preview") + pk.cards([pk.card(pk.esc(head), pk.esc(sub), [], text)])
+
+
+HELP = "https://github.com/plainthreatlabs/playlistmaker/blob/main/docs/troubleshooting.md"
 
 
 def folder_problem():
-    """What to fix when the playlists folder can't be written, else "". The folder's owner on the host decides
-    this, so a new install on a NAS meets it first; the page says so before a save fails."""
+    """What to fix when the playlists folder can't be written, else "": for the log. The folder's owner on the
+    host decides this, so a new install on a NAS meets it first; the page says so too (folder_banner)."""
     if pk.can_write(DIR):
         return ""
     return (f"PlaylistMaker can't write to its playlists folder ({DIR}), so saving and deleting won't work. "
             f"It runs as user {os.getuid()}: let that user write to the folder you mounted there, or set user: "
-            "in the Compose file to the folder's owner. See Troubleshooting: "
-            "https://github.com/plainthreatlabs/playlistmaker/blob/main/docs/troubleshooting.md")
+            f"in the Compose file to the folder's owner. See Troubleshooting: {HELP}")
+
+
+def folder_banner():
+    """The page's short form of folder_problem(), with a link to the fix; its words match the heading in
+    docs/troubleshooting.md."""
+    if pk.can_write(DIR):
+        return ""
+    return pk.banner(f"PlaylistMaker can't write to its playlists folder (it runs as user {os.getuid()}), so saving "
+                     "and deleting won't work. "
+                     f'<a href="{HELP}#playlistmaker-cant-write-to-its-playlists-folder">How to fix it</a>', "error")
 
 
 def render(editing="", nsp=None, error="", msg="", preview=""):
@@ -645,10 +653,9 @@ def render(editing="", nsp=None, error="", msg="", preview=""):
     body = pk.banner(pk.esc(msg), "ok") if msg else ""
     if error:
         body += pk.banner(pk.esc(error), "error")
-    if problem := folder_problem():
-        body += pk.banner(pk.esc(problem), "error")
+    body += folder_banner()
     form_body, js = form_html(editing, nsp, error)
-    form_part = pk.section("Edit playlist" if editing else "New playlist", pk.BLUE, anchor="form") + form_body + preview
+    form_part = pk.section("Edit playlist" if editing else "New playlist", anchor="form") + form_body + preview
     cards = []
     for name, data in plist:
         q = urllib.parse.quote(name)
@@ -656,20 +663,27 @@ def render(editing="", nsp=None, error="", msg="", preview=""):
         act = (f'<a class="btn" href="/?edit={q}">Edit</a><a class="btn" href="/?copy={q}#form">Duplicate</a>' if editable else "") + (
                f'<form class="del" method="post" action="/delete" data-name="{pk.esc(name)}">'
                f'<input type="hidden" name="name" value="{pk.esc(name)}"><button class="danger" type="submit">Delete</button></form>') if data else ""
-        facts = [("Order", pk.esc(sort_text(data)), "")] if data else []
+        facts = [("Sorted by", pk.esc(sort_text(data)), "")] if data else []
         if data and data.get("limit"):
-            facts.append(("Song limit", f"{pk.esc(data['limit'])} songs", ""))
+            facts.append(("Maximum songs", pk.esc(data["limit"]), ""))
         if data and data.get("public") is True:
             facts.append(("Visible to", "Everyone", ""))
         text = pk.esc("This file can't be read. Fix or remove it in the playlists folder.") if not data else summary(data) + (
-            "" if editable else pk.note("Edit this one in its file; the form can't show all of its settings."))
+            "" if editable else pk.note("This playlist has settings the form can't show. Change it in its file in "
+                                        "the playlists folder."))
         cards.append(pk.card(pk.esc(name), pk.esc(data.get("comment", "")) if data else "", facts, text, act))
-    list_part = pk.section("Your playlists", pk.GREEN, len(plist))
+    list_part = pk.section("Your playlists", n=len(plist))
     list_part += pk.cards(cards) if cards else pk.empty("No smart playlists yet. Create the first one below.")
     body += (form_part + list_part) if editing else (list_part + form_part)
-    settings = ' &middot; <a href="/settings">Settings</a>' if pk.can_write(DATA_DIR) else ""
-    body += pk.footer(f'<a href="{pk.esc(NAVIDROME_URL)}">Open Navidrome</a>{settings}')
-    return pk.page("Smart playlists", body, sub="Playlists that fill themselves from rules", css=CSS, js=js)
+    head = ('<div class="cact">' +("" if editing else '<a class="btn" href="#form">New playlist</a>')
+            + f'<a class="btn" href="{pk.esc(NAVIDROME_URL)}" target="_blank" rel="noopener">Open Navidrome</a></div>')
+    return pk.page("Smart playlists", menu("/") + body, sub="Playlists that fill themselves from rules",
+                   action=head, css=CSS, js=js)
+
+
+def menu(current):
+    """The row of links under the title; Settings only where they can be saved."""
+    return pk.nav([("/", "Playlists")] + ([("/settings", "Settings")] if pk.can_write(DATA_DIR) else []), current)
 
 
 def settings_html(setup, values=None, error=""):
@@ -679,45 +693,45 @@ def settings_html(setup, values=None, error=""):
 
     def field(key, label, kind="text", hint="", required=False):
         if key in FROM_ENV:
-            return f'<label>{label}</label>' + pk.note("Set in .env, so it can only be changed there.")
+            return f'<div class="flabel">{label}</div>' + pk.hint("Set in .env, so it can only be changed there.")
         value = "" if kind == "password" else pk.esc(v.get(key, ""))
         return (f'<label for="s-{key}">{label}</label><input type="{kind}" id="s-{key}" name="{key}" value="{value}"'
                 f'{" required" if required else ""} autocomplete="{"new-password" if kind == "password" else "off"}">'
-                + (pk.note(hint) if hint else ""))
+                + hint)
 
-    keep = "" if setup else " (leave empty to keep it)"
+    keep = "" if setup else ' <span class="n">(leave empty to keep the saved one)</span>'
+    title = "Set up PlaylistMaker" if setup else "Settings"
+    top = "" if setup else menu("/settings")
     body = pk.banner(pk.esc(error), "error") if error else ""
-    if problem := folder_problem():     # not a reason to stop setup, but the first thing a new install should fix
-        body += pk.banner(pk.esc(problem), "error")
+    body += folder_banner()     # not a reason to stop setup, but the first thing a new install should fix
     if not pk.can_write(DATA_DIR):
-        body += pk.banner(pk.esc(f"PlaylistMaker can't save settings: it needs a folder at {DATA_DIR} it can write "
-                                 "(compose.example.yaml has one). Or set PAGE_PASSWORD and NAVIDROME_URL in .env."), "error")
-        return pk.page("Set up PlaylistMaker" if setup else "Settings", body, css=CSS)
-    code = field("code", "Setup code", required=True, hint=(
-        "It is in PlaylistMaker's log: run <code>docker logs playlistmaker</code> and look for the line "
-        "<code>setup code: ...</code>. A new one is made each time PlaylistMaker starts.")) if setup else ""
-    pw_hint = "At least 10 characters. Your browser asks for this login when you open the page." if setup else ""
+        body += pk.banner("PlaylistMaker can't save settings, because its data folder is missing or read-only. "
+                          f'<a href="{HELP}#playlistmaker-cant-save-settings-or-couldnt-save-the-settings-in-data">'
+                          "How to fix it</a>", "error")
+        return pk.page(title, top + body, css=CSS)
+    code = field("code", "Setup code", required=True, hint=pk.setup_code_hint("PlaylistMaker", "playlistmaker")) if setup else ""
+    pw_hint = pk.hint("At least 10 characters. Your browser asks for this login when you open the page.") if setup else ""
     body += f"""
 <form method="post" action="{"/setup" if setup else "/settings"}" class="pf">
 {code}
-{pk.section("The page login", pk.BLUE)}
+{pk.section("Login for this page")}
 {field("PAGE_USER", "User name", required=True)}
 {field("PAGE_PASSWORD", "Password" + keep, "password", pw_hint, required=setup)}
 {"" if "PAGE_PASSWORD" in FROM_ENV else field("PAGE_PASSWORD2", "The password again", "password", required=setup)}
-{pk.section("Navidrome", pk.BLUE)}
-{field("NAVIDROME_URL", "Navidrome's address", required=True, hint=(
-        "The address you open Navidrome at, like <code>http://navidrome.example.com:4533</code>. The page links to it, "
-        "and the account below signs in there, so PlaylistMaker's container has to reach it too."))}
-{pk.section("A Navidrome account (optional)", pk.BLUE)}
-{pk.note("An admin account of PlaylistMaker's own adds Preview and removes a deleted or renamed playlist in "
-         "Navidrome too. Leave the user name empty for none.")}
+{pk.section("Navidrome")}
+{field("NAVIDROME_URL", "Navidrome's address", required=True, hint=pk.hint(
+        "The address you open Navidrome at, like <code>http://navidrome.example.com:4533</code>. "
+        "PlaylistMaker must be able to reach it too."))}
+{pk.section("A Navidrome account (optional)")}
+{pk.hint("With a Navidrome admin account made for PlaylistMaker, you can preview a playlist's songs, and "
+         "deleting or renaming here also does it in Navidrome. Leave empty to skip.")}
 {field("NAVIDROME_USER", "User name")}
 {field("NAVIDROME_PASSWORD", "Password" + keep, "password")}
 <div class="actions"><button class="primary" type="submit">{"Save and start" if setup else "Save settings"}</button>
 {"" if setup else '<a class="btn" href="/">Cancel</a>'}</div>
 </form>"""
     sub = "First start: choose the page login and tell PlaylistMaker where Navidrome is" if setup else ""
-    return pk.page("Set up PlaylistMaker" if setup else "Settings", body, sub=sub, css=CSS)
+    return pk.page(title, top + body, sub=sub, css=CSS)
 
 
 def save_from_form(form, setup):

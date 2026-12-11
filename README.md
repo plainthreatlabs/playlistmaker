@@ -98,8 +98,8 @@ docker logs playlistmaker                     # shows the setup code
 Open `http://localhost:9718` on the Docker host and enter the setup code from the log (a line like
 `setup code: a1b2-c3d4`). The setup page asks for:
 
-1. **The page login:** a user name and a password of at least 10 characters. Your browser asks for it from
-   then on.
+1. **Login for this page:** a user name and a password of at least 10 characters, typed twice. Your
+   browser asks for it from then on.
 2. **Navidrome's address,** such as `http://192.0.2.10:4533`. PlaylistMaker checks that Navidrome answers
    there.
 3. **A Navidrome account** (optional): an admin account of PlaylistMaker's own, checked when you save.
@@ -120,7 +120,7 @@ publish it on that machine's LAN address in `compose.yaml` (see [Opening the pag
 - The answers are saved to `settings.json` in the data volume (`/data`), readable only by PlaylistMaker's
   user. The page password is saved as a salted hash; the Navidrome account's password has to be saved as it
   is, because PlaylistMaker signs in with it. Passwords are never shown on a page again.
-- To change an answer later, use the **Settings** link at the bottom of the page. A password box left empty
+- To change an answer later, use the **Settings** link under the page title. A password box left empty
   there keeps the saved password. To start over (a forgotten page password, say), delete `settings.json` and restart:
   `docker exec playlistmaker rm /data/settings.json` then `docker restart playlistmaker` (on Unraid, delete
   `/mnt/user/appdata/playlistmaker/settings.json` and restart the container). The setup page then appears

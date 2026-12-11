@@ -160,6 +160,14 @@ class PageLogin(unittest.TestCase):
             self.assertIn("h1::before", page)
             self.assertIn("data:image/svg+xml,%3Csvg", page)
 
+    def test_every_page_has_the_menu_row_with_its_own_page_marked(self):
+        for path, current in (("/", "Playlists"), ("/settings", "Settings")):
+            page = self.call("GET", path, GOOD).text
+            self.assertIn('<nav class="nav" aria-label="Pages">', page)
+            self.assertIn(f'aria-current="page">{current}</a>', page)
+            self.assertIn('<a href="/settings"', page)
+        self.assertIn('href="#form">New playlist</a>', self.call("GET", "/", GOOD).text)
+
     def test_the_default_login_user_is_playlistmaker(self):
         self.assertEqual(pm.PAGE_USER, "playlistmaker")
 
@@ -168,11 +176,11 @@ class PageLogin(unittest.TestCase):
         pm.DIR = os.path.join(old, "missing")
         try:
             page = self.call("GET", "/", GOOD).text
-            self.assertIn("can&#x27;t write to its playlists folder", page)
+            self.assertIn("can't write to its playlists folder", page)
             self.assertIn(f"runs as user {os.getuid()}", page)
         finally:
             pm.DIR = old
-        self.assertNotIn("can&#x27;t write to its playlists folder", self.call("GET", "/", GOOD).text)
+        self.assertNotIn("can't write to its playlists folder", self.call("GET", "/", GOOD).text)
 
     def test_page_asks_for_the_login(self):
         r = self.call("GET", "/")
@@ -397,6 +405,8 @@ class PageLogin(unittest.TestCase):
         page = self.call("GET", "/setup").text
         self.assertIn("Setup code", page)
         self.assertNotIn(pm.SETUP_CODE, page)                           # only the log has it
+        self.assertIn("docker logs playlistmaker", page)                # where the log is, folded under the hint
+        self.assertNotIn('class="nav"', page)                           # no menu before setup: nothing else opens
 
 
 class Setup(unittest.TestCase):
@@ -563,13 +573,13 @@ class Setup(unittest.TestCase):
         old = pm.DIR
         pm.DIR = os.path.join(old, "missing")          # a folder problem shows on the setup page too
         try:
-            self.assertIn("can&#x27;t write to its playlists folder", self.call("GET", "/setup").text)
+            self.assertIn("can't write to its playlists folder", self.call("GET", "/setup").text)
         finally:
             pm.DIR = old
         pm.DATA_DIR = os.path.join(pm.DATA_DIR, "missing")
         pm.SETTINGS_FILE = os.path.join(pm.DATA_DIR, "settings.json")
-        self.assertIn("can&#x27;t save settings", self.call("GET", "/setup").text)
-        self.assertIn("can&#x27;t save settings", self.call("POST", "/setup", form=self.form()).text)
+        self.assertIn("can't save settings", self.call("GET", "/setup").text)
+        self.assertIn("can't save settings", self.call("POST", "/setup", form=self.form()).text)
 
 
 if __name__ == "__main__":

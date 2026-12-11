@@ -18,8 +18,8 @@ Backing up, going back a version and removing PlaylistMaker are in the README:
 
 Settings live in one of two places.
 
-**On the Settings page.** Everything the setup page asked is changed there: follow **Settings** at the bottom
-of PlaylistMaker's page, change the answer and press **Save settings**. It takes effect at once. Saving checks
+**On the Settings page.** Everything the setup page asked is changed there: follow **Settings** in the row of links
+under the page title, change the answer and press **Save settings**. It takes effect at once. Saving checks
 Navidrome again, so Navidrome has to be running.
 
 **As a named setting.** `ALLOWED_HOSTS` is never on the page, and any setting can be given by name instead
