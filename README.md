@@ -188,13 +188,15 @@ Updating is in your install guide (each has an **Updating** section).
   volume; without it you run the setup page again, nothing more.
 - **Roll back:** put the version you had before in place of `latest` in the image line (for example
   `ghcr.io/plainthreatlabs/playlistmaker:1.0.0`, without a `v`; the versions are listed under **Packages** on
-  the GitHub page) and apply it as for an update. Settings and playlists are kept.
+  the GitHub page) and apply it as for an update. Settings and playlists are kept. A version in place of
+  `latest` also keeps you on that version: an update then needs the new number in the image line.
 - **Remove:** from the folder with `compose.yaml`, `docker compose down -v` removes the container and its
   data volume. With the one-command install, `docker rm -f playlistmaker` and then
   `docker volume rm playlistmaker-data`. On a NAS, delete the project or stack and its volume (its name ends
   in `playlistmaker-data`). On Unraid, remove the container on the **Docker** tab and delete
   `/mnt/user/appdata/playlistmaker`. The downloaded image stays until you delete it too:
-  `docker image rm ghcr.io/plainthreatlabs/playlistmaker`, or in Docker Desktop's **Images**. Then remove
+  `docker image rm ghcr.io/plainthreatlabs/playlistmaker` (add `:` and the version if your image line has
+  one), or in Docker Desktop's **Images**. Then remove
   the Navidrome account you made for it, if any. Your playlist files stay in their folder, and the
   playlists stay in Navidrome until you delete them there.
 
