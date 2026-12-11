@@ -403,7 +403,8 @@ def parse_rules(form):
 def list_playlists():
     out = []
     try:
-        names = sorted(f for f in os.listdir(DIR) if f.endswith(".nsp"))   # as path_for() names them
+        # only files the page can open by name: X.NSP is one on a Windows or Mac folder, not on Linux
+        names = sorted(f for f in os.listdir(DIR) if f.lower().endswith(".nsp") and os.path.isfile(path_for(f[:-4])))
     except OSError:
         return out
     for f in names:
@@ -824,9 +825,11 @@ class Handler(pk.PageHandler):
         ok = basic_ok(auth)
         if ok:
             return False
-        if ok is None:
+        if ok is None:      # busy, not wrong: a browser that got 401 would ask for the password again
             _log_busy(self.client_address[0])
-        elif auth:      # a browser's first request has none, so only a login that was tried and wrong is logged
+            self.reply(503, "too many logins at once: try again in a few seconds", headers={"Retry-After": "5"})
+            return True
+        if auth:      # a browser's first request has none, so only a login that was tried and wrong is logged
             log(f"wrong page login from {self.client_address[0]}")      # never what was typed
         self.reply(401, "login needed", headers={"WWW-Authenticate": 'Basic realm="PlaylistMaker", charset="UTF-8"'})
         return True

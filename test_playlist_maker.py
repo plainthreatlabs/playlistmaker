@@ -247,7 +247,7 @@ class PageLogin(unittest.TestCase):
             self.assertEqual(f.read(), before)
         self.assertTrue(os.path.isfile(self.file))                              # Keep is still there
 
-    def test_only_lower_case_nsp_files_are_listed(self):
+    def test_only_files_the_page_can_open_are_listed(self):          # on Linux, X.NSP is not X.nsp
         with open(os.path.join(pm.DIR, "Shouting.NSP"), "w", encoding="utf-8") as f:
             f.write('{"name": "Shouting", "all": [{"contains": {"genre": "rock"}}]}\n')
         self.assertEqual([name for name, _ in pm.list_playlists()], ["Keep"])
@@ -260,7 +260,7 @@ class PageLogin(unittest.TestCase):
             pm._login_queue.acquire()
         try:
             for _ in range(5):
-                self.assertEqual(self.call("GET", "/", GOOD).status, 401)
+                self.assertEqual(self.call("GET", "/", GOOD).status, 503)
         finally:
             for _ in range(8):
                 pm._login_queue.release()
