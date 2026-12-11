@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>playlistmaker</Name>
+  <Repository>ghcr.io/plainthreatlabs/playlistmaker:latest</Repository>
+  <Registry>https://github.com/plainthreatlabs/playlistmaker/pkgs/container/playlistmaker</Registry>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/plainthreatlabs/playlistmaker/issues</Support>
+  <Project>https://github.com/plainthreatlabs/playlistmaker</Project>
+  <Overview>A small web page for Navidrome smart playlists. Fill in a name and a few rules (genre, year, rating, plays, loved, date added and more), and PlaylistMaker writes the playlist file into a folder Navidrome reads; Navidrome keeps the playlist up to date from then on. The page also lists, edits, duplicates and deletes them, and with a Navidrome account shows which songs the rules pick before you save. Open the WebUI after the first start and enter the setup code from the container's log.</Overview>
+  <Category>MediaApp:Music Tools:</Category>
+  <WebUI>http://[IP]:[PORT:9718]/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/plainthreatlabs/playlistmaker/main/unraid/playlistmaker.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/plainthreatlabs/playlistmaker/main/logo.png</Icon>
+  <ExtraParams>--user 99:100 --cap-drop=ALL --security-opt=no-new-privileges --read-only --memory=128m</ExtraParams>
+  <Config Name="Web page" Target="9718" Default="9718" Mode="tcp" Description="PlaylistMaker's setup page and playlists page." Type="Port" Display="always" Required="true" Mask="false">9718</Config>
+  <Config Name="Playlists folder" Target="/playlists" Default="/mnt/user/music/Playlists" Mode="rw" Description="A folder Navidrome imports playlists from, such as a Playlists folder in your music share. PlaylistMaker writes only *.nsp files there." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/music/Playlists</Config>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/playlistmaker" Mode="rw" Description="The setup page's answers." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/playlistmaker</Config>
+  <Config Name="Time zone" Target="TZ" Default="Etc/UTC" Description="Your time zone, e.g. Europe/London. Only the log uses it." Type="Variable" Display="always" Required="false" Mask="false">Etc/UTC</Config>
+  <Config Name="Allowed hosts" Target="ALLOWED_HOSTS" Default="" Description="Optional: the addresses you open the page at, as in the address bar without http:// (music.example.com, or 192.0.2.10:9718 with a port), comma-separated, listing every one you use. Only when a reverse proxy changes the name a request arrives with." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+</Container>

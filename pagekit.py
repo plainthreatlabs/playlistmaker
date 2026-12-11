@@ -1,0 +1,306 @@
+"""Shared pieces for the web page: the look, the page shell, the request handler, the setup code and password
+helpers (standard library only).
+
+    import pagekit as pk
+    pk.start_server(9718, MyHandler)                       # MyHandler subclasses pk.PageHandler
+    self.reply(200, pk.page("Playlists", body, sub="..."), pk.HTML)
+"""
+import hashlib
+import hmac
+import json
+import os
+import re
+import secrets
+import sys
+import threading
+import time
+from html import escape
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+FONT = "-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif"
+GREEN, RED, BLUE, AMBER, GREY, INK = "#2b7a4b", "#b3321d", "#2456a6", "#a05f08", "#6b6a64", "#1c1c1a"
+MUTED = "#6b6a64"
+LINE = "#e4e2dc"
+HTML = "text/html; charset=utf-8"
+
+
+
+def esc(s):
+    return escape(str(s if s is not None else ""))
+
+
+# ---------------------------------------------------------------- building blocks
+
+def _dot(colour, size=8):
+    return (f'<span style="display:inline-block;width:{size}px;height:{size}px;border-radius:50%;background:{colour};'
+            f'margin-right:7px;vertical-align:1px"></span>')
+
+
+def section(title, colour=INK, n=None, anchor=""):
+    """A section heading, optionally with a count. A colour other than the default adds a small status dot."""
+    dot = _dot(colour) if colour != INK else ""
+    extra = f' <span style="color:{MUTED};font-weight:400">{n}</span>' if n is not None else ""
+    ident = f' id="{anchor}"' if anchor else ""
+    return (f'<h2{ident} style="scroll-margin-top:12px;font-size:16px;font-weight:600;margin:32px 0 10px;color:{INK};line-height:1.3">'
+            f'{dot}{title}{extra}</h2>')
+
+
+def note(text, colour=MUTED):
+    return f'<div style="color:{colour};font-size:13px;margin-top:8px;line-height:1.5">{text}</div>'
+
+
+def banner(text, kind="warn"):
+    """A highlighted notice: kind 'warn' (amber), 'error' (red) or 'ok' (green)."""
+    style = {"warn": "background:#fbf3e2;border:1px solid #ecd9ad;",
+             "ok": "background:#eaf4ea;border:1px solid #c3dfc6;"}.get(kind, "background:#fbeae6;border:1px solid #efc3b9;")
+    return f'<div style="{style}padding:10px 14px;border-radius:6px;margin:12px 0;line-height:1.5">{text}</div>'
+
+
+def empty(text):
+    """The line shown when a list has nothing in it."""
+    return f'<div style="color:{MUTED};padding:4px 0 8px">{text}</div>'
+
+
+def footer(text):
+    return (f'<div style="color:{MUTED};font-size:13.5px;margin-top:36px;border-top:1px solid {LINE};padding-top:12px;'
+            f'line-height:1.5">{text}</div>')
+
+
+def card(title, sub="", facts=(), body="", action="", check="", badges="", href=""):
+    """One item on a page: a row in a list (the standard for lists of things; use it instead of a table).
+    title/sub: bold name and small grey line under it. badges: HTML shown under the title.
+    facts: [(label, html, kind)] shown side by side (stacked on a phone); kind "new" makes the value green.
+    body: HTML under the facts (reasons, notes, links). action: HTML for the buttons at the bottom
+    (full width on a phone). check: a checkbox's HTML, shown left of the title. href: makes the title a link."""
+    t = f'<a href="{esc(href)}">{title}</a>' if href else title
+    out = (f'<div class="card"><div class="chead">{check}<div><div class="ctitle">{t}</div>'
+           + (f'<div class="cgroup">{sub}</div>' if sub else "")
+           + (f'<div class="cbadges">{badges}</div>' if badges else "") + '</div></div>')
+    if facts:
+        out += '<div class="facts">' + "".join(
+            f'<div><span class="lab">{esc(lab)}</span><span class="val{" " + k if k else ""}">{val}</span></div>'
+            for lab, val, k in facts) + '</div>'
+    if body:
+        out += f'<div class="cnotes">{body}</div>'
+    if action:
+        out += f'<div class="cact">{action}</div>'
+    return out + '</div>'
+
+
+def cards(items):
+    """Wrap card(...) strings in the one bordered list that holds them."""
+    return '<div class="cards">' + "".join(items) + "</div>"
+
+
+# ---------------------------------------------------------------- web page
+
+PAGE_CSS = f"""
+*{{box-sizing:border-box}}
+body{{font-family:{FONT};color:{INK};background:#f4f3ef;margin:0;font-size:15px;line-height:1.55;
+  -webkit-text-size-adjust:100%;font-variant-numeric:tabular-nums}}
+main{{max-width:900px;margin:0 auto;padding:40px 28px 56px}}
+.head{{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px 24px;
+  margin-bottom:28px;padding-bottom:18px;border-bottom:1px solid {LINE}}}
+.head form{{margin:0}}
+h1{{margin:0;font-size:26px;font-weight:650;letter-spacing:-.02em;line-height:1.2}}
+.sub{{color:{MUTED};font-size:14px;margin-top:4px}}.sub a{{color:inherit}}
+a{{color:{BLUE}}}
+h2,h3{{text-wrap:balance}}
+code{{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;background:#ebe9e3;
+  border-radius:4px;padding:1px 5px}}
+pre{{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}}
+table{{border-collapse:collapse;width:100%;margin:4px 0 18px}}
+th{{text-align:left;font-size:12px;font-weight:600;color:{MUTED};padding:6px 10px;border-bottom:1px solid {LINE}}}
+table:not(.tiles) td{{text-align:left;padding:10px;border-bottom:1px solid #eeece6;vertical-align:top;
+  overflow-wrap:anywhere}}
+table:not(.tiles) tr:last-child td{{border-bottom:0}}
+td.c{{width:32px}}
+button{{font:inherit;font-size:14px;font-weight:500;border-radius:6px;padding:8px 14px;cursor:pointer;
+  border:1px solid #cfccc3;background:#fff;color:{INK}}}
+button:not([class]):hover{{background:#f4f3ef}}
+button.primary{{background:{INK};color:#fff;border-color:{INK};font-weight:600}}button.primary:hover{{background:#3a3a36}}
+button:focus-visible,a:focus-visible,summary:focus-visible{{outline:2px solid {BLUE};outline-offset:2px}}
+input[type=checkbox]{{width:18px;height:18px;margin:2px 0 0;accent-color:{INK}}}
+summary{{cursor:pointer;color:{MUTED};font-weight:500}}details{{margin:10px 0}}
+ul,ol{{padding-left:20px}}
+.small{{font-size:13px;color:{MUTED}}}
+.cards{{background:#fff;border:1px solid {LINE};border-radius:8px;margin:0 0 20px}}
+.card{{padding:14px 18px;border-top:1px solid #eeece6}}.card:first-child{{border-top:0}}
+.chead{{display:flex;gap:12px;align-items:flex-start}}
+.chead input[type=checkbox]{{width:22px;height:22px;margin:1px 0 0;flex:none}}
+.ctitle{{font-size:15.5px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}}
+.ctitle a{{color:{INK};text-decoration:none}}.ctitle a:hover{{text-decoration:underline}}
+.cgroup{{font-size:13.5px;color:{MUTED};margin-top:1px}}
+.cbadges{{margin-top:4px}}
+.facts{{display:flex;flex-wrap:wrap;gap:6px 36px;margin:10px 0 0}}
+.facts>div{{min-width:0}}
+.facts .lab{{display:block;font-size:13px;color:{MUTED}}}
+.facts .val{{display:block;font-size:14.5px;overflow-wrap:anywhere}}
+.facts .val.new{{color:{GREEN};font-weight:600}}
+.cnotes{{margin-top:10px;font-size:14.5px;line-height:1.55}}
+.cnote{{font-size:14px;color:#4a4a45;margin-top:4px}}
+.chg{{display:inline-block;margin-top:8px;font-size:14px}}
+.cact{{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}}.cact form{{margin:0}}
+.cact button{{padding:9px 16px}}
+.bar{{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0 20px}}
+.bar button{{padding:10px 18px;font-size:15px}}
+@media (max-width:640px){{
+  body{{background:#fff;font-size:15.5px}}
+  main{{padding:20px 16px 40px}}
+  h1{{font-size:22px}}
+  .head{{align-items:flex-start}}
+  .cards{{border-left:0;border-right:0;border-radius:0;margin-left:-16px;margin-right:-16px}}
+  .card{{padding:14px 16px}}
+  .facts{{flex-direction:column;gap:6px}}
+  .cact,.cact form{{width:100%}}.cact button{{width:100%;padding:12px 16px}}
+  .bar{{flex-direction:column;align-items:stretch}}.bar button{{width:100%;padding:12px 16px}}
+  table.tiles,table.tiles tbody{{display:block}}
+  table.tiles tr{{display:flex;flex-wrap:wrap}}
+  table.tiles td{{flex:1 1 45%;border-left:0!important;border-top:1px solid {LINE}}}
+  table.tiles td:nth-child(-n+2){{border-top:0}}
+  table.tiles td:nth-child(even){{border-left:1px solid {LINE}!important}}
+  table.stack thead{{display:none}}
+  table.stack,table.stack tbody,table.stack tr,table.stack td{{display:block;width:auto!important}}
+  table.stack tr{{position:relative;padding:12px 0;border-bottom:1px solid {LINE}}}
+  table.stack tr:last-child{{border-bottom:0}}
+  table.stack td{{border:0!important;padding:2px 0!important}}
+  table.stack td[data-label]::before{{content:attr(data-label);display:block;font-size:12px;
+    color:{MUTED};margin-top:8px}}
+  table.stack td.c{{position:absolute;left:0;top:12px}}
+  table.stack td.c~td{{padding-left:30px!important}}
+}}
+"""
+
+
+def page(title, body, sub="", action="", css="", js="", refresh=None, width=900):
+    """A full page: title and subtitle on the left, `action` (e.g. a button) on the right, then body."""
+    return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width,initial-scale=1">'
+            + (f'<meta http-equiv="refresh" content="{refresh}">' if refresh else "")
+            + f'<title>{esc(title)}</title><style>{PAGE_CSS}main{{max-width:{width}px}}{css}</style></head><body><main>'
+            f'<div class="head"><div><h1>{esc(title)}</h1><div class="sub">{sub}</div></div>{action}</div>'
+            f'{body}</main>' + (f'<script>{js}</script>' if js else "") + '</body></html>')
+
+
+# Sent with every reply: no other site may show a page in a frame (a hidden frame is how a click gets stolen),
+# and a browser may not guess a reply's type. A handler's own header of the same name wins.
+SECURITY_HEADERS = {"X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY",
+                    "Content-Security-Policy": "frame-ancestors 'none'", "Referrer-Policy": "same-origin"}
+
+
+class PageHandler(BaseHTTPRequestHandler):
+    """Base for a page's handler: reply() helper, quiet logging, and GET /health for a health check.
+    Subclasses implement get(path) and, if needed, do_POST."""
+
+    def log_message(self, *a):
+        pass
+
+    def reply(self, code, body, ctype="text/plain; charset=utf-8", headers=()):
+        data = body.encode()
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(data)))
+        for k, v in {**SECURITY_HEADERS, **dict(headers)}.items():
+            self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self):
+        path = self.path.split("?")[0]
+        if path == "/health":
+            return self.reply(200, "ok")
+        try:
+            if self.get(path) is False:
+                self.reply(404, "not found")
+        except Exception as e:      # the reason goes to the log, not to whoever asked for the page
+            print(f"page failed: {path[:200]!r}: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
+            self.reply(500, "The page failed. The reason is in the container's log.")
+
+    def get(self, path):
+        return False
+
+
+# The setup page standard: an app starts without a .env, prints a one-time code to its log, and its setup page
+# (open only with that code) saves the answers to a settings file in its data folder. These are the shared parts.
+
+def new_code():
+    """A one-time setup code like 'a1b2-c3d4'. Print it to the log, never to a page."""
+    c = secrets.token_hex(4)
+    return c[:4] + "-" + c[4:]
+
+
+_code_lock = threading.Lock()
+_code_queue = threading.BoundedSemaphore(8)
+
+
+def _bare(code):
+    return re.sub(r"[\s-]", "", code or "").lower()
+
+
+def code_ok(given, code, wait=2.0):
+    """True when `given` is `code` (spaces, dashes and case ignored). Codes are checked one at a time and a wrong
+    one holds the lock for `wait` seconds, so sending guesses in parallel doesn't make them faster. Past 8 waiting,
+    a guess is refused unchecked, so a flood can't pile up threads."""
+    if not _code_queue.acquire(blocking=False):
+        return False
+    try:
+        with _code_lock:
+            if code and hmac.compare_digest(_bare(given).encode(), _bare(code).encode()):
+                return True
+            time.sleep(wait)
+            return False
+    finally:
+        _code_queue.release()
+
+
+def hash_password(password, iterations=200_000):
+    """A salted PBKDF2 hash to save in place of a page password."""
+    salt = secrets.token_bytes(16)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, iterations)
+    return f"pbkdf2_sha256${iterations}${salt.hex()}${dk.hex()}"
+
+
+def password_ok(password, stored):
+    """True when `password` matches a hash_password() result. False for anything malformed."""
+    try:
+        algo, n, salt, want = stored.split("$")
+        n, salt = int(n), bytes.fromhex(salt)
+    except (AttributeError, ValueError):
+        return False
+    if algo != "pbkdf2_sha256" or not 1000 <= n <= 5_000_000:
+        return False
+    return hmac.compare_digest(hashlib.pbkdf2_hmac("sha256", password.encode(), salt, n).hex(), want)
+
+
+def load_settings(path):
+    """The settings saved at `path`; {} when there are none yet. Raises OSError or ValueError when the file is
+    there but can't be read, so a broken file is never mistaken for a first start."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+    except FileNotFoundError:
+        return {}
+    if not isinstance(data, dict):
+        raise ValueError("not a JSON object")
+    return data
+
+
+def save_settings(path, values):
+    """Write the settings readable by this user only, all at once (a crash leaves the old file, never half a one)."""
+    tmp = path + ".tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        json.dump(values, fh, indent=2)
+    os.chmod(tmp, 0o600)        # O_CREAT's mode doesn't apply to a .tmp left by an earlier crash
+    os.replace(tmp, path)
+
+
+def can_write(folder):
+    """True when settings can be saved in `folder` (False for a missing folder or a read-only mount)."""
+    return os.path.isdir(folder) and os.access(folder, os.W_OK)
+
+
+def start_server(port, handler):
+    srv = ThreadingHTTPServer(("0.0.0.0", port), handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv
