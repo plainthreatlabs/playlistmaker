@@ -9,7 +9,7 @@ RUN apk add --no-cache tzdata
 # is also open to any user (sticky, like /tmp): the install guides set `user:` to the playlists folder's owner,
 # and a new data volume copies this folder's owner and mode. settings.json in it is mode 600.
 RUN mkdir /playlists /data && chown 911:911 /playlists /data && chmod 1777 /data
-COPY pagekit.py playlist_maker.py demo.py /app/
+COPY pagekit.py updates.py playlist_maker.py demo.py /app/
 WORKDIR /app
 USER 911:911
 EXPOSE 9718

@@ -25,6 +25,9 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pagekit as pk  # noqa: E402
+import updates  # noqa: E402
+
+VERSION = "1.2.0"       # the release this is; the release workflow refuses a tag that doesn't match it
 
 PORT = int(os.environ.get("PORT", "9718"))
 DIR = os.environ.get("PLAYLIST_DIR", "/playlists")
@@ -145,6 +148,10 @@ STARTERS = {
 
 def log(msg):
     print(time.strftime("%Y-%m-%d %H:%M:%S"), msg, flush=True)
+
+
+# The daily update check and the Updates page (updates.py); its answer is kept in DATA_DIR when it can be written.
+UPDATES = updates.Updates("PlaylistMaker", "plainthreatlabs/playlistmaker", VERSION, DATA_DIR, log)
 
 
 def _nd(path, token=None, body=None, method=None, headers_into=None, base=None):
@@ -715,8 +722,16 @@ def render_form(editing="", nsp=None, error="", preview=""):
 
 
 def menu(current):
-    """The row of links under the title; Settings only where they can be saved."""
-    return pk.nav([("/", "Playlists")] + ([("/settings", "Settings")] if pk.can_write(DATA_DIR) else []), current)
+    """The row of links under the title (Settings only where they can be saved), and under it the banner when a
+    newer version is out. Not on the form's page, where Dismiss would lose what was typed."""
+    nav = pk.nav([("/", "Playlists")] + ([("/settings", "Settings")] if pk.can_write(DATA_DIR) else [])
+                 + [("/updates", "Updates")], current)
+    return nav + ("" if current in ("/new", "/updates") else UPDATES.banner(current))
+
+
+def render_updates():
+    return pk.page("Updates", menu("/updates") + UPDATES.page(), sub=f"PlaylistMaker {pk.esc(UPDATES.version)}",
+                   css=CSS + updates.PAGE_CSS)
 
 
 def settings_html(setup, values=None, error=""):
@@ -862,6 +877,8 @@ class Handler(pk.PageHandler):
             return
         if path == "/settings":
             return self.reply(200, settings_html(False), pk.HTML)
+        if path == "/updates":
+            return self.reply(200, render_updates(), pk.HTML)
         q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
         if path == "/":
             return self.reply(200, render(msg=(q.get("msg") or [""])[0][:200]), pk.HTML)
@@ -919,6 +936,8 @@ class Handler(pk.PageHandler):
                 return self.delete(form)
             if path == "/preview" and CAN_PREVIEW:
                 return self.show_preview(form)
+            if (to := UPDATES.post(path, lambda k: form.get(k, [""])[0])) is not None:
+                return self.reply(303, "", headers={"Location": to})
         except OSError as e:
             log(f"{path} failed: {type(e).__name__}: {e}")
             return self.reply(500, render(error=f"Couldn't change the playlist file: {e}"), pk.HTML)
@@ -1047,6 +1066,7 @@ def main():
     log(f"PlaylistMaker on :{PORT}, writing to {DIR}")
     if problem := folder_problem():
         log(problem)
+    UPDATES.start()
     if FROM_ENV:
         log("settings from .env, which the setup page can't change: " + ", ".join(sorted(FROM_ENV)))
     if setup_needed():

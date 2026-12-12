@@ -84,6 +84,9 @@ from the activity icon at the top right. Then see [Using each feature](features.
 
 ## Updating
 
+When a new version is out, PlaylistMaker's page shows a banner, and its **Updates** page has the release
+notes and these same steps.
+
 In the same app, download the newest `ghcr.io/plainthreatlabs/playlistmaker:latest` image and recreate the
 container. In Portainer: open the stack, **Editor**, **Update the stack**, with **Re-pull image and
 redeploy** turned on. The other apps have a similar action on the project or app. Your answers are in the

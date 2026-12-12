@@ -88,6 +88,16 @@ class Demo(unittest.TestCase):
         self.assertEqual(os.listdir(demo.DATA), [])
         self.assertEqual(demo.pm.PAGE_HASH, "")
 
+    def test_updates_page_shows_a_made_up_version_and_asks_nobody(self):
+        self.assertNotIn("is available", get("/"))        # the banner starts dismissed, so the pictures stay plain
+        page = get("/updates")
+        self.assertIn(f"Version {demo.NEXT} is available", page)
+        self.assertIn("An example fix.", page)
+        demo.pm.UPDATES.state["tried"] = 0
+        self.assertEqual(post("/updates/check", {}), 303)  # answered from the demo's own list
+        self.assertEqual(demo.pm.UPDATES.state.get("error"), "")
+        self.assertEqual(os.listdir(demo.DATA), [])
+
     def test_other_sites_are_still_refused(self):
         req = urllib.request.Request(BASE + "/delete", b"name=Nineties", headers={"Origin": "http://elsewhere.example"})
         with self.assertRaises(urllib.error.HTTPError) as cm:

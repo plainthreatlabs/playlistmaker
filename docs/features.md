@@ -10,6 +10,7 @@ PlaylistMaker up first ([Before you start](before-you-start.md), then your insta
 - [Editing, duplicating and deleting](#editing-duplicating-and-deleting)
 - [Playlist files made by hand](#playlist-files-made-by-hand)
 - [With a Navidrome account](#with-a-navidrome-account)
+- [Updates](#updates)
 
 Backing up, going back a version and removing PlaylistMaker are in the README:
 [Back up, roll back, remove](../README.md#back-up-roll-back-remove).
@@ -128,3 +129,26 @@ Navidrome's playlists are matched by file name, so if another folder Navidrome i
 playlist file with the same name, that playlist is removed too.
 
 To stop using the account, empty its user name on the Settings page, and remove the user in Navidrome.
+
+## Updates
+
+PlaylistMaker tells you when a new version is out. Once a day it asks GitHub for its list of releases; nothing
+about your setup or your music is sent. When there is a newer version:
+
+- a banner under the row of links says so, with a link to the **Updates** page. **Dismiss** hides it for a
+  week; a version newer still brings it back at once.
+- the **Updates** page (in the row of links) shows each newer version's release notes and the steps to
+  update for each kind of install.
+
+**Check now** on the Updates page asks GitHub straight away. **Stop checking by itself** turns the daily
+check off (only Check now asks then), and the same button turns it back on. `UPDATE_CHECK=off` as a named
+setting ([Changing a setting](#changing-a-setting)) turns it off for good, and the page can't switch it on.
+The Updates page's choices are saved in the data volume (`update.json`).
+
+PlaylistMaker doesn't install updates itself. To replace its own image it would need the Docker socket, and
+anything holding that controls the whole computer, so the page shows the one command or click that does it
+instead: the same steps as your install guide's **Updating** section. Settings and playlists are kept.
+
+**To check it worked:** the Updates page says "Last checked: just now" after **Check now**, and "This is the
+newest version" or "Version ... is available". If it says it couldn't reach GitHub, see
+[Troubleshooting](troubleshooting.md#the-updates-page-says-it-couldnt-reach-github).

@@ -483,6 +483,66 @@ class PageLogin(unittest.TestCase):
         self.assertNotIn('class="nav"', page)                           # no menu before setup: nothing else opens
 
 
+class UpdatesPage(unittest.TestCase):
+    """The Updates page and the banner (the check itself is in test_updates)."""
+    call = PageLogin.call
+
+    def setUp(self):
+        self._old = pm.PAGE_PASSWORD, pm.UPDATES
+        pm.PAGE_PASSWORD = PASSWORD
+        pm._good_logins.clear()
+        pm.UPDATES = pm.updates.Updates("PlaylistMaker", "plainthreatlabs/playlistmaker", "1.2.0", tempfile.mkdtemp(),
+                                        lambda m: None, env={})
+        pm.UPDATES.fetch = lambda: [{"tag_name": "v9.0.0", "body": "**Changed**\n- Something new."},
+                                    {"tag_name": "v1.2.0", "body": "This one."}]
+        self.srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), pm.Handler)
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        self.base = f"http://127.0.0.1:{self.srv.server_address[1]}"
+
+    def tearDown(self):
+        self.srv.shutdown()
+        self.srv.server_close()
+        pm.PAGE_PASSWORD, pm.UPDATES = self._old
+
+    def test_the_page_needs_the_login(self):
+        self.assertEqual(self.call("GET", "/updates").status, 401)
+        for path in ("/updates/check", "/updates/dismiss", "/updates/auto"):
+            self.assertEqual(self.call("POST", path, form={"auto": "off"}).status, 401)
+        self.assertTrue(pm.UPDATES.auto())
+
+    def test_the_page_shows_this_version_and_checks_on_a_post_only(self):
+        page = self.call("GET", "/updates", GOOD).text
+        self.assertIn("<h1>Updates</h1>", page)
+        self.assertIn("1.2.0", page)
+        self.assertIn('aria-current="page">Updates</a>', page)
+        self.assertEqual(pm.UPDATES.releases(), [])          # a GET asks nothing
+        r = self.call("POST", "/updates/check", GOOD, {}, origin=self.base)
+        self.assertEqual((r.status, r.getheader("Location")), (303, "/updates"))
+        page = self.call("GET", "/updates", GOOD).text
+        self.assertIn("Version 9.0.0 is available", page)
+        self.assertIn("<li>Something new.</li>", page)
+
+    def test_another_site_cant_post(self):
+        r = self.call("POST", "/updates/auto", GOOD, {"auto": "off"}, origin="http://elsewhere.example")
+        self.assertEqual(r.status, 403)
+        self.assertTrue(pm.UPDATES.auto())
+
+    def test_the_banner_shows_under_the_menu_but_not_on_the_form(self):
+        pm.UPDATES.check()
+        for path in ("/", "/settings"):
+            self.assertIn("PlaylistMaker 9.0.0 is available", self.call("GET", path, GOOD).text)
+            self.assertIn('href="/updates">Updates</a>', self.call("GET", path, GOOD).text)
+        self.assertNotIn("9.0.0 is available", self.call("GET", "/new", GOOD).text)
+        r = self.call("POST", "/updates/dismiss", GOOD, {"back": "/settings"}, origin=self.base)
+        self.assertEqual((r.status, r.getheader("Location")), (303, "/settings"))
+        self.assertNotIn("9.0.0 is available", self.call("GET", "/", GOOD).text)
+
+    def test_version_is_the_newest_in_the_changelog(self):
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "CHANGELOG.md"), encoding="utf-8") as f:
+            top = next(line[3:].strip() for line in f if line.startswith("## "))
+        self.assertEqual(pm.VERSION, top, "VERSION in playlist_maker.py and the top section of CHANGELOG.md differ")
+
+
 class Setup(unittest.TestCase):
     """The setup page on a first start, and the settings page after it."""
     PW = "a-made-up-page-password"

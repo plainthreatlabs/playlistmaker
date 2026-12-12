@@ -43,6 +43,9 @@ stop the demo with Ctrl-C, and Preview shows made-up songs. The demo has no logi
 - **Edit, duplicate and delete** the smart playlists already in the folder. A file made by hand with settings
   the form can't show (grouped rules, several sort fields, `offset`) gets a Delete button only, so saving from
   the form never loses them.
+- **Says when there is a new version:** a banner on the page, and an **Updates** page with the new version's
+  release notes, a **Check now** button and the steps to update. PlaylistMaker doesn't update itself; see
+  [Updates](docs/features.md#updates).
 
 Each playlist is a Navidrome smart playlist file (`<name>.nsp`), so you can also open and change it by hand.
 
@@ -50,8 +53,9 @@ Each playlist is a Navidrome smart playlist file (`<name>.nsp`), so you can also
 
 - **Only playlist files.** It reads, writes and deletes `*.nsp` files in its playlists folder and nothing
   else. Your music is never touched, and other playlists (`.m3u`) are left alone and not shown.
-- **Talks to Navidrome only.** Nothing is sent anywhere else, and the image needs no internet access once
-  it is downloaded.
+- **Talks to Navidrome, and to GitHub once a day.** The update check asks GitHub (`api.github.com`) for the list
+  of PlaylistMaker releases; nothing about your setup or your music is sent. Turn it off on the Updates page
+  or with `UPDATE_CHECK=off`; then GitHub is asked only when you press **Check now** there.
 - **Always asks for a login.** The page can delete playlists, so every page needs the login (only
   `/health` and the logo don't), and a form sent from another site is refused. Until setup is done, only
   the setup page answers, and it saves only with the setup code from the log. See [Opening the page to other devices](#opening-the-page-to-other-devices).
@@ -153,6 +157,7 @@ install.
 | `NAVIDROME_URL` | Navidrome's address. The page links to it, and the account below signs in there, so it has to work both from your browser and from inside the container. |
 | `NAVIDROME_USER`, `NAVIDROME_PASSWORD` | Optional: a Navidrome admin account, for Preview and for deleting in Navidrome too; see below. |
 | `ALLOWED_HOSTS` | Optional, and only here: the addresses you open the page at, as in the browser's address bar without `http://` (`music.example.com`, or `192.0.2.10:9718` when there is a port), comma-separated. When set, it replaces the page's own address, so list every address you use, the direct one too. Only needed when a reverse proxy changes the name a request arrives with. |
+| `UPDATE_CHECK` | `off` stops the daily update check, `on` keeps it on; either way the Updates page can't change it then. Without it the Updates page has the switch (on to start with). |
 | `TZ` | The time zone of the log's times, e.g. `Europe/London`. |
 | `PLAYLIST_DIR` | The folder inside the container. Default `/playlists`; change the volume instead. |
 | `DATA_DIR` | Where the setup page saves its settings. Default `/data`; change the volume instead. |
@@ -187,7 +192,8 @@ is done, and saving it needs the setup code from the log.
 
 ## Back up, roll back, remove
 
-Updating is in your install guide (each has an **Updating** section).
+Updating is in your install guide (each has an **Updating** section), and on PlaylistMaker's **Updates**
+page once a new version is out.
 
 - **Back up:** your playlists are plain `.nsp` files in your playlists folder, so a backup of your music
   folder already has them. PlaylistMaker's own answers (the setup page's) are in `settings.json` in its data
@@ -210,7 +216,7 @@ Updating is in your install guide (each has an **Updating** section).
 
 ```sh
 docker build -t playlistmaker:test .
-docker run --rm -v "$PWD":/src:ro -w /src playlistmaker:test python -B -m unittest -v test_playlist_maker
+docker run --rm -v "$PWD":/src:ro -w /src playlistmaker:test python -B -m unittest -v test_playlist_maker test_updates
 docker run --rm -v "$PWD":/src:ro -w /src playlistmaker:test python -B -m unittest test_demo
 ```
 

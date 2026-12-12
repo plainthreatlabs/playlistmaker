@@ -4,7 +4,8 @@
 
 Then open http://localhost:9718. The demo asks for no login and contacts nothing: the playlists are invented,
 and saving or deleting changes only a temporary folder that is gone when the demo stops. The setup and settings
-pages are there to look at, but save nothing.
+pages are there to look at, but save nothing. The Updates page shows a made-up newer version; its banner starts
+dismissed, so the other pages look as they usually do.
 """
 import json
 import os
@@ -14,7 +15,8 @@ import time
 
 DIR = tempfile.mkdtemp(prefix="playlistmaker-demo-")
 DATA = tempfile.mkdtemp(prefix="playlistmaker-demo-data-")
-for name in ("PAGE_USER", "PAGE_PASSWORD", "NAVIDROME_URL", "NAVIDROME_USER", "NAVIDROME_PASSWORD", "ALLOWED_HOSTS"):
+for name in ("PAGE_USER", "PAGE_PASSWORD", "NAVIDROME_URL", "NAVIDROME_USER", "NAVIDROME_PASSWORD", "ALLOWED_HOSTS",
+             "UPDATE_CHECK"):
     os.environ.pop(name, None)       # the demo never uses real settings, whatever the container was given
 os.environ.update(PLAYLIST_DIR=DIR, DATA_DIR=DATA)
 PORT = int(os.environ.get("DEMO_PORT", "9718"))
@@ -35,6 +37,21 @@ PLAYLISTS = [
 
 pm.NAVIDROME_URL = "http://navidrome.example.com:4533"     # set here, not in the environment, so the setup page offers it
 pm.CAN_PREVIEW = True       # with made-up songs below: the demo has no Navidrome
+
+# A made-up newer version for the Updates page. Check now answers from this list: the demo never asks GitHub.
+_major, _minor, _ = pm.updates.parse(pm.VERSION)
+NEXT = f"{_major}.{_minor + 1}.0"
+RELEASES = [{"tag_name": f"v{NEXT}", "published_at": "2026-01-20T10:00:00Z", "draft": False, "prerelease": False,
+             "html_url": "https://github.com/plainthreatlabs/playlistmaker/releases",
+             "body": "A made-up release, to show how the Updates page looks. Upgrading is optional.\n\n"
+                     "**Changed**\n- An example change, with `code` in it.\n- A longer example change whose line\n"
+                     "  carries on here.\n\n**Fixed**\n- An example fix."},
+            {"tag_name": f"v{pm.VERSION}", "published_at": "2026-01-05T10:00:00Z", "draft": False, "prerelease": False,
+             "body": "The version this demo is."}]
+pm.UPDATES.fetch = lambda: RELEASES
+pm.UPDATES._save = lambda: True     # Dismiss and the switch last while the demo runs; nothing is written
+pm.UPDATES.state.update(releases=pm.UPDATES._read(RELEASES), checked=time.time() - 3 * 3600,
+                        tried=time.time() - 3 * 3600, dismissed=NEXT, dismissed_at=time.time())
 
 
 class Demo(pm.Handler):

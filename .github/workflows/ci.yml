@@ -18,7 +18,7 @@ jobs:
       - name: Build the image
         run: docker build -t playlistmaker:test .
       - name: Unit tests
-        run: docker run --rm -v "$PWD":/src:ro -w /src playlistmaker:test python -B -m unittest -v test_playlist_maker
+        run: docker run --rm -v "$PWD":/src:ro -w /src playlistmaker:test python -B -m unittest -v test_playlist_maker test_updates
       - name: The demo
         run: docker run --rm -v "$PWD":/src:ro -w /src playlistmaker:test python -B -m unittest test_demo
       - name: Lint (syntax and risky calls)

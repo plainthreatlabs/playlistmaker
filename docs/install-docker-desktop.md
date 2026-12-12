@@ -90,6 +90,9 @@ Then see [Using each feature](features.md).
 
 ## Updating
 
+When a new version is out, PlaylistMaker's page shows a banner, and its **Updates** page has the release
+notes and these same steps.
+
 Open a terminal in the `playlistmaker` folder as in step 3, then:
 
 ```

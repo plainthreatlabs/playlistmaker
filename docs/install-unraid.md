@@ -45,6 +45,9 @@ from the activity icon at the top right. Then see [Using each feature](features.
 
 ## Updating
 
+When a new version is out, PlaylistMaker's page shows a banner, and its **Updates** page has the release
+notes and these same steps.
+
 On the **Docker** tab click **Check for Updates** at the bottom. When PlaylistMaker shows **apply update**,
 click it. Your answers and playlists are kept.
 

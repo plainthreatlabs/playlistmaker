@@ -157,6 +157,15 @@ container). If that is refused (the user was changed), or on a NAS: stop the pro
 volume (its name ends in `playlistmaker-data`), start it again and run setup again. Your playlists are not
 touched.
 
+### The Updates page says it couldn't reach GitHub
+
+The daily update check needs the container to reach `api.github.com` over HTTPS. A firewall or a network
+without internet access stops it; PlaylistMaker works as before, and only the update check is missing. It
+tries again after six hours, or press **Check now** once the network is back. To stop it trying, press
+**Stop checking by itself** on the Updates page, or set `UPDATE_CHECK=off`
+([Changing a setting](features.md#changing-a-setting)). "GitHub refused for now (too many requests from this
+address)" means many devices behind the same address asked GitHub lately; it goes away by itself.
+
 ### I forgot the page password
 
 Delete the saved settings and restart PlaylistMaker: `docker exec playlistmaker rm /data/settings.json`, then

@@ -80,6 +80,9 @@ Add `--user <uid>:<gid>` before the image name if the folder belongs to someone 
 
 ## Updating
 
+When a new version is out, PlaylistMaker's page shows a banner, and its **Updates** page has the release
+notes and these same steps.
+
 ```sh
 docker compose pull && docker compose up -d
 ```
