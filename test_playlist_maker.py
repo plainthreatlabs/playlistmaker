@@ -155,7 +155,7 @@ class PageLogin(unittest.TestCase):
         icon = self.call("GET", "/favicon.ico")          # no login: a browser asks for it before the login
         self.assertEqual((icon.status, icon.getheader("Content-Type")), (200, "image/svg+xml"))
         self.assertTrue(icon.text.startswith("<svg ") and icon.text.endswith("</svg>"))
-        for path in ("/", "/settings"):
+        for path in ("/", "/new", "/settings"):
             page = self.call("GET", path, GOOD).text
             self.assertIn("h1::before", page)
             self.assertIn("data:image/svg+xml,%3Csvg", page)
@@ -166,7 +166,35 @@ class PageLogin(unittest.TestCase):
             self.assertIn('<nav class="nav" aria-label="Pages">', page)
             self.assertIn(f'aria-current="page">{current}</a>', page)
             self.assertIn('<a href="/settings"', page)
-        self.assertIn('href="#form">New playlist</a>', self.call("GET", "/", GOOD).text)
+        self.assertIn('href="/new">New playlist</a>', self.call("GET", "/", GOOD).text)
+        self.assertIn('<nav class="nav" aria-label="Pages">', self.call("GET", "/new", GOOD).text)
+
+    def test_the_list_and_the_form_are_separate_pages(self):
+        page = self.call("GET", "/", GOOD).text
+        self.assertIn("Your playlists", page)
+        self.assertIn('href="/edit?name=Keep">Edit</a>', page)
+        self.assertIn('href="/new?copy=Keep">Duplicate</a>', page)
+        self.assertIn("form.del", page)                    # the confirm before a delete
+        self.assertNotIn('action="/save"', page)
+        self.assertNotIn("getElementById('add')", page)    # the form's script would fail without the form
+        for path in ("/new", "/edit?name=Keep"):
+            page = self.call("GET", path, GOOD).text
+            self.assertIn('action="/save"', page)
+            self.assertNotIn("Your playlists", page)
+            self.assertNotIn('class="del"', page)
+            self.assertIn('<a class="btn" href="/">Cancel</a>', page)
+        self.assertIn("<h1>New playlist</h1>", self.call("GET", "/new", GOOD).text)
+        self.assertIn("<h1>Edit playlist</h1>", self.call("GET", "/edit?name=Keep", GOOD).text)
+        self.assertEqual(self.call("GET", "/edit", GOOD).getheader("Location"), "/")
+        self.assertIn("Couldn", self.call("GET", "/edit?name=Missing", GOOD).text)
+        self.assertEqual(self.call("GET", "/new").status, 401)
+        self.assertEqual(self.call("GET", "/edit?name=Keep").status, 401)
+
+    def test_a_save_that_fails_stays_on_the_form(self):
+        page = self.call("POST", "/save", GOOD, dict(SAVE, name="Keep")).text
+        self.assertIn("already exists", page)
+        self.assertIn('action="/save"', page)
+        self.assertNotIn("Your playlists", page)
 
     def test_the_default_login_user_is_playlistmaker(self):
         self.assertEqual(pm.PAGE_USER, "playlistmaker")
@@ -339,10 +367,10 @@ class PageLogin(unittest.TestCase):
         self.assertEqual(self.call("POST", "/save", GOOD, dict(SAVE, public="yes")).status, 303)
         with open(pm.path_for("Test"), encoding="utf-8") as f:
             self.assertIs(pm.json.load(f)["public"], True)
-        page = self.call("GET", "/?edit=Test", GOOD).text
+        page = self.call("GET", "/edit?name=Test", GOOD).text
         self.assertIn('type="hidden" name="public" value="yes"', page)    # Navidrome ignores a later change
         self.assertNotIn('type="checkbox" name="public"', page)
-        self.assertIn('type="checkbox" name="public"', self.call("GET", "/", GOOD).text)
+        self.assertIn('type="checkbox" name="public"', self.call("GET", "/new", GOOD).text)
         self.assertEqual(self.call("POST", "/save", GOOD, dict(SAVE, orig="Test")).status, 303)
         with open(pm.path_for("Test"), encoding="utf-8") as f:
             self.assertNotIn("public", pm.json.load(f))
@@ -350,22 +378,22 @@ class PageLogin(unittest.TestCase):
     def test_examples_fill_the_form_and_unknown_ones_are_ignored(self):
         for key, nsp in pm.STARTERS.items():
             self.assertTrue(pm.form_can_show(nsp), key)
-        page = self.call("GET", "/?starter=nineties", GOOD).text
+        page = self.call("GET", "/new?starter=nineties", GOOD).text
         self.assertIn('value="The 90s"', page)
         self.assertIn("1990", page)
-        page = self.call("GET", "/?starter=%3Cscript%3Ealert(1)%3C/script%3E", GOOD)
+        page = self.call("GET", "/new?starter=%3Cscript%3Ealert(1)%3C/script%3E", GOOD)
         self.assertEqual(page.status, 200)
         self.assertNotIn("<script>alert", page.text)
         self.assertEqual(sorted(os.listdir(pm.DIR)), ["Keep.nsp"])        # an example saves nothing
 
     def test_duplicate_starts_a_new_playlist(self):
-        page = self.call("GET", "/?copy=Keep", GOOD).text
+        page = self.call("GET", "/new?copy=Keep", GOOD).text
         self.assertIn('value="Keep copy"', page)
         self.assertIn('name="orig" value=""', page)
         self.write("Grouped", '{"name": "Grouped", "all": [{"any": [{"is": {"genre": "a"}}]}]}')
-        self.assertIn("settings the form", self.call("GET", "/?copy=Grouped", GOOD).text)
-        self.assertIn("Couldn", self.call("GET", "/?copy=..%2F..%2Fetc%2Fpasswd", GOOD).text)
-        page = self.call("GET", "/?edit=Keep&copy=Keep", GOOD).text            # edit wins: no rename by accident
+        self.assertIn("settings the form", self.call("GET", "/new?copy=Grouped", GOOD).text)
+        self.assertIn("Couldn", self.call("GET", "/new?copy=..%2F..%2Fetc%2Fpasswd", GOOD).text)
+        page = self.call("GET", "/edit?name=Keep&copy=Keep", GOOD).text        # edit ignores copy: no rename by accident
         self.assertIn('name="orig" value="Keep"', page)
         self.assertIn('value="Keep"', page)
         self.assertNotIn("Keep copy", page)
@@ -434,10 +462,10 @@ class PageLogin(unittest.TestCase):
         self.assertEqual(st["logins"], 3)
 
     def test_preview_needs_the_account_and_the_login(self):
-        self.assertNotIn("Preview songs", self.call("GET", "/", GOOD).text)
+        self.assertNotIn("Preview songs", self.call("GET", "/new", GOOD).text)
         self.assertEqual(self.call("POST", "/preview", GOOD, SAVE).status, 404)
         self.fake_navidrome()
-        self.assertIn("Preview songs", self.call("GET", "/", GOOD).text)
+        self.assertIn("Preview songs", self.call("GET", "/new", GOOD).text)
         self.assertEqual(self.call("POST", "/preview", None, SAVE).status, 401)
         self.assertEqual(self.call("POST", "/preview", GOOD, SAVE, origin="http://evil.example").status, 403)
 

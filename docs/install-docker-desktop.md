@@ -82,7 +82,7 @@ When you press **Save and start**, your browser asks for the login you chose.
 
 ## 6. Try it
 
-Under **New playlist**, click the example **Recently added** and press **Create playlist**. The playlist
+Press **New playlist**, click the example **Recently added** and press **Create playlist**. The playlist
 appears on the page at once, and in Navidrome after its next scan. In Navidrome, an admin can start a scan
 from the activity icon at the top right.
 

@@ -59,7 +59,7 @@ use its address on your network: inside the container, `localhost` is the contai
 
 ## 4. Try it
 
-Under **New playlist**, click the example **Recently added** and press **Create playlist**. The file appears
+Press **New playlist**, click the example **Recently added** and press **Create playlist**. The file appears
 in your playlists folder at once, and the playlist in Navidrome after its next scan. In Navidrome, an admin
 can start a scan from the activity icon at the top right. Then see [Using each feature](features.md).
 

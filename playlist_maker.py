@@ -509,7 +509,7 @@ ol.songs{margin:6px 0 0;padding-left:22px;line-height:1.6}
 """ % {"line": pk.LINE, "muted": pk.MUTED}
 
 JS = """
-var FIELDS=%FIELDS%, OPS=%OPS%, INIT=%INIT%, DIRS=%DIRS%, NDAUTO=%NDAUTO%;
+var FIELDS=%FIELDS%, OPS=%OPS%, INIT=%INIT%, DIRS=%DIRS%;
 var rows=document.getElementById('rows');
 function opt(v,t,sel){return '<option value="'+v+'"'+(sel?' selected':'')+'>'+t+'</option>';}
 function valBox(kind,op,a,b,f){
@@ -542,6 +542,10 @@ document.getElementById('sortsel').onchange=function(){
   o.innerHTML=opt('asc',d[0],cur!=='desc')+opt('desc',d[1],cur==='desc');
   document.getElementById('orderbox').style.display=(this.value==='random'||this.value==='')?'none':'block';};
 document.getElementById('sortsel').onchange();
+"""
+
+LIST_JS = """
+var NDAUTO=%NDAUTO%;
 Array.prototype.forEach.call(document.querySelectorAll('form.del'),function(f){f.onsubmit=function(){
   return confirm('Delete "'+f.getAttribute('data-name')+'"? This cannot be undone.'+(NDAUTO?'':' Navidrome keeps its copy until you delete the playlist there too.'));};});
 """
@@ -579,7 +583,7 @@ def form_can_show(nsp):
     return bool(init_rows(nsp))
 
 
-def form_html(editing, nsp, error):
+def form_html(editing, nsp):
     nsp = nsp or {}
     name = nsp.get("name", "")
     mode = "any" if "any" in nsp else "all"
@@ -592,7 +596,6 @@ def form_html(editing, nsp, error):
     js = (JS.replace("%FIELDS%", json.dumps({k: list(v) for k, v in FIELDS.items()}))
           .replace("%OPS%", json.dumps({k: [list(o) for o in v] for k, v in OPS.items()}))
           .replace("%DIRS%", json.dumps(dirs))
-          .replace("%NDAUTO%", "true" if ND_USER and ND_PASS else "false")
           .replace("%INIT%", json.dumps(rows).replace("</", "<\\/")))
     sort_opts = "".join(f'<option value="{k}"{" selected" if k == sort else ""}>{pk.esc(t)}</option>' for k, t in SORTS)
     public = nsp.get("public") is True
@@ -602,7 +605,7 @@ def form_html(editing, nsp, error):
         public_box = (f'<label class="tick"><input type="checkbox" name="public" value="yes"{" checked" if public else ""}>'
                       ' Visible to every Navidrome user</label>')
     starters = "" if editing else '<div class="starters">Start from an example: ' + " ".join(
-        f'<a class="btn" href="/?starter={k}#form">{pk.esc(v["name"])}</a>' for k, v in STARTERS.items()) + "</div>"
+        f'<a class="btn" href="/new?starter={k}">{pk.esc(v["name"])}</a>' for k, v in STARTERS.items()) + "</div>"
     preview_btn = '<button type="submit" formaction="/preview#preview">Preview songs</button>' if CAN_PREVIEW else ""
     body = f"""{starters}
 <form method="post" action="/save" class="pf">
@@ -623,7 +626,7 @@ def form_html(editing, nsp, error):
 </div>
 {public_box}
 <div class="actions"><button class="primary" type="submit">{"Save changes" if editing else "Create playlist"}</button>
-{preview_btn}{'<a class="btn" href="/">Cancel</a>' if editing else ''}</div>
+{preview_btn}<a class="btn" href="/">Cancel</a></div>
 </form>"""
     return body, js
 
@@ -664,19 +667,25 @@ def folder_banner():
                      f'<a href="{HELP}#playlistmaker-cant-write-to-its-playlists-folder">How to fix it</a>', "error")
 
 
-def render(editing="", nsp=None, error="", msg="", preview=""):
-    plist = list_playlists()
+def banners(error="", msg=""):
     body = pk.banner(pk.esc(msg), "ok") if msg else ""
     if error:
         body += pk.banner(pk.esc(error), "error")
-    body += folder_banner()
-    form_body, js = form_html(editing, nsp, error)
-    form_part = pk.section("Edit playlist" if editing else "New playlist", anchor="form") + form_body + preview
+    return body + folder_banner()
+
+
+def open_navidrome():
+    return f'<a class="btn" href="{pk.esc(NAVIDROME_URL)}" target="_blank" rel="noopener">Open Navidrome</a>'
+
+
+def render(error="", msg=""):
+    """The playlists page: one card per playlist, with Edit, Duplicate and Delete."""
+    plist = list_playlists()
     cards = []
     for name, data in plist:
         q = urllib.parse.quote(name)
         editable = form_can_show(data)          # a file made by hand may hold more than the form shows
-        act = (f'<a class="btn" href="/?edit={q}">Edit</a><a class="btn" href="/?copy={q}#form">Duplicate</a>' if editable else "") + (
+        act = (f'<a class="btn" href="/edit?name={q}">Edit</a><a class="btn" href="/new?copy={q}">Duplicate</a>' if editable else "") + (
                f'<form class="del" method="post" action="/delete" data-name="{pk.esc(name)}">'
                f'<input type="hidden" name="name" value="{pk.esc(name)}"><button class="danger" type="submit">Delete</button></form>') if data else ""
         facts = [("Sorted by", pk.esc(sort_text(data)), "")] if data else []
@@ -688,13 +697,21 @@ def render(editing="", nsp=None, error="", msg="", preview=""):
             "" if editable else pk.note("This playlist has settings the form can't show. Change it in its file in "
                                         "the playlists folder."))
         cards.append(pk.card(pk.esc(name), pk.esc(data.get("comment", "")) if data else "", facts, text, act))
-    list_part = pk.section("Your playlists", n=len(plist))
-    list_part += pk.cards(cards) if cards else pk.empty("No smart playlists yet. Create the first one below.")
-    body += (form_part + list_part) if editing else (list_part + form_part)
-    head = ('<div class="cact">' +("" if editing else '<a class="btn" href="#form">New playlist</a>')
-            + f'<a class="btn" href="{pk.esc(NAVIDROME_URL)}" target="_blank" rel="noopener">Open Navidrome</a></div>')
+    body = banners(error, msg) + pk.section("Your playlists", n=len(plist))
+    body += pk.cards(cards) if cards else pk.empty("No smart playlists yet. Press New playlist to make the first one.")
+    head = '<div class="cact"><a class="btn" href="/new">New playlist</a>' + open_navidrome() + "</div>"
+    js = LIST_JS.replace("%NDAUTO%", "true" if ND_USER and ND_PASS else "false")
     return pk.page("Smart playlists", menu("/") + body, sub="Playlists that fill themselves from rules",
                    action=head, css=CSS, js=js)
+
+
+def render_form(editing="", nsp=None, error="", preview=""):
+    """The page for a new playlist, or for changing one (`editing` is its name), with the preview under it."""
+    form_body, js = form_html(editing, nsp)
+    body = banners(error) + form_body + preview
+    return pk.page("Edit playlist" if editing else "New playlist", menu("/new") + body,
+                   sub="Pick the rules; Navidrome fills the playlist and keeps it up to date",
+                   action='<div class="cact">' + open_navidrome() + "</div>", css=CSS, js=js)
 
 
 def menu(current):
@@ -845,12 +862,15 @@ class Handler(pk.PageHandler):
             return
         if path == "/settings":
             return self.reply(200, settings_html(False), pk.HTML)
-        if path != "/":
-            return False
         q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
-        edit = safe_name((q.get("edit") or [""])[0])
-        copy = "" if edit else safe_name((q.get("copy") or [""])[0])     # both at once would rename the edited one
-        msg = (q.get("msg") or [""])[0][:200]
+        if path == "/":
+            return self.reply(200, render(msg=(q.get("msg") or [""])[0][:200]), pk.HTML)
+        if path not in ("/new", "/edit"):
+            return False
+        edit = safe_name((q.get("name") or [""])[0]) if path == "/edit" else ""
+        copy = safe_name((q.get("copy") or [""])[0]) if path == "/new" else ""
+        if path == "/edit" and not edit:
+            return self.reply(303, "", headers={"Location": "/"})
         nsp = None
         if edit or copy:
             name = edit or copy
@@ -867,7 +887,7 @@ class Handler(pk.PageHandler):
                 nsp = dict(nsp, name=safe_name(copy[:75] + " copy"))
         elif (q.get("starter") or [""])[0] in STARTERS:
             nsp = json.loads(json.dumps(STARTERS[q["starter"][0]]))     # a copy, so the examples never change
-        self.reply(200, render(editing=edit if nsp and edit else "", nsp=nsp, msg=msg), pk.HTML)
+        self.reply(200, render_form(editing=edit, nsp=nsp), pk.HTML)
 
     def _redirect(self, msg):
         self.reply(303, "", headers={"Location": "/?msg=" + urllib.parse.quote(msg)})
@@ -908,11 +928,11 @@ class Handler(pk.PageHandler):
         nsp, err = parse_rules(form)
         orig = safe_name(form.get("orig", [""])[0])
         if err:
-            return self.reply(200, render(editing=orig, nsp=self._echo(form), error=err), pk.HTML)
+            return self.reply(200, render_form(editing=orig, nsp=self._echo(form), error=err), pk.HTML)
         name = nsp["name"]
         target = path_for(name)
         if os.path.exists(target) and name != orig:
-            return self.reply(200, render(editing=orig, nsp=nsp, error=f'A playlist called "{name}" already exists. Pick another name, or edit that one.'), pk.HTML)
+            return self.reply(200, render_form(editing=orig, nsp=nsp, error=f'A playlist called "{name}" already exists. Pick another name, or edit that one.'), pk.HTML)
         if os.path.exists(target):          # name == orig: never overwrite rules the form can't show
             try:
                 with open(target, encoding="utf-8") as fh:
@@ -965,14 +985,14 @@ class Handler(pk.PageHandler):
         nsp, err = parse_rules(form)
         orig = safe_name(form.get("orig", [""])[0])
         if err:
-            return self.reply(200, render(editing=orig, nsp=self._echo(form), error=err), pk.HTML)
+            return self.reply(200, render_form(editing=orig, nsp=self._echo(form), error=err), pk.HTML)
         try:
             total, songs = self.preview(nsp)
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:     # HTTPError is an OSError
             log(f"preview failed: {type(e).__name__}: {e}")
-            return self.reply(200, render(editing=orig, nsp=nsp, error=f"{_nd_reason(e)}, so there is no preview. "
+            return self.reply(200, render_form(editing=orig, nsp=nsp, error=f"{_nd_reason(e)}, so there is no preview. "
                                           f"If a playlist called \"{PREVIEW_NAME}\" is left in Navidrome, delete it there."), pk.HTML)
-        self.reply(200, render(editing=orig, nsp=nsp, preview=preview_html(nsp, total, songs)), pk.HTML)
+        self.reply(200, render_form(editing=orig, nsp=nsp, preview=preview_html(nsp, total, songs)), pk.HTML)
 
     @staticmethod
     def _nd_note(name, what):

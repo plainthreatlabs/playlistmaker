@@ -42,8 +42,8 @@ in .env" (it says so wherever the named setting was given). Where you put one de
 
 ## Making a playlist
 
-Under **New playlist**, give it a name and add rules with **Add a rule**. Each rule is a field, a test and a
-value:
+Press **New playlist** at the top of the playlists page. On the page it opens, give the playlist a name and
+add rules with **Add a rule**. Each rule is a field, a test and a value:
 
 - **Text** (genre, artist, album artist, album, title): *contains*, *does not contain*, *is*, *is not*,
   *starts with*, *ends with*.
@@ -82,9 +82,10 @@ it later, make the playlist public or private in Navidrome.
 
 ## Editing, duplicating and deleting
 
-Each playlist on the page has:
+Each playlist on the playlists page has:
 
-- **Edit:** the form with its rules filled in. Changing the name renames the file.
+- **Edit:** opens the playlist on a page of its own, with its rules filled in. Changing the name renames the
+  file. **Cancel** goes back without saving.
 - **Duplicate:** a new playlist from the same rules, to save under another name.
 - **Delete:** removes the file, after asking.
 

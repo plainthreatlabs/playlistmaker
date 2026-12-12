@@ -3,6 +3,21 @@
 What changed in each version of PlaylistMaker. The release page on GitHub is made from the section for its tag
 (`.github/workflows/release.yml`), so a new version gets its section here before the tag is pushed.
 
+## 1.2.0
+
+The playlists and the playlist form are now separate pages. Upgrading is optional; nothing needs to be done by hand.
+
+**Changed**
+- The playlists page shows only your playlists. **New playlist** opens the form on a page of its own, and so do
+  **Edit** and **Duplicate**. **Cancel** goes back to the playlists.
+- The examples, Preview songs and any error from saving stay on the form's page.
+
+**Tests**
+- The two pages are tested apart: the form never shows on the playlists page, and the list never on the form's.
+
+**Docs**
+- The guides say to press **New playlist** first.
+
 ## 1.1.1
 
 A small security and tidy-up release. Upgrading is recommended; nothing needs to be done by hand.
