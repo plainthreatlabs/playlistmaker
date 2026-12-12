@@ -16,7 +16,7 @@ The playlists and the playlist form are now separate pages. Upgrading is optiona
 - The two pages are tested apart: the form never shows on the playlists page, and the list never on the form's.
 
 **Docs**
-- The guides say to press **New playlist** first.
+- The guides say to press **New playlist** first, and their pictures show the new pages.
 
 ## 1.1.1
 
