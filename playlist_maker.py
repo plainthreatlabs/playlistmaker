@@ -27,7 +27,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pagekit as pk  # noqa: E402
 import updates  # noqa: E402
 
-VERSION = "1.2.0"       # the release this is; the release workflow refuses a tag that doesn't match it
+VERSION = "1.3.0"       # the release this is; the release workflow refuses a tag that doesn't match it
 
 PORT = int(os.environ.get("PORT", "9718"))
 DIR = os.environ.get("PLAYLIST_DIR", "/playlists")

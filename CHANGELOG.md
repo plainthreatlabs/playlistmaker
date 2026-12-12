@@ -3,6 +3,34 @@
 What changed in each version of PlaylistMaker. The release page on GitHub is made from the section for its tag
 (`.github/workflows/release.yml`), so a new version gets its section here before the tag is pushed.
 
+## 1.3.0
+
+PlaylistMaker now tells you when a new version is out. Upgrading is optional; nothing needs to be done by hand.
+
+**Changed**
+- Once a day PlaylistMaker asks GitHub for its list of releases. When a newer version is out, a banner on the page
+  says so; **Dismiss** hides it for a week, and a version newer still brings it back at once.
+- An **Updates** page, in the row of links at the top: your version, when it last checked, a **Check now**
+  button, the release notes of every newer version, and the steps to update for Docker Compose, Unraid and
+  NAS container apps. PlaylistMaker doesn't install updates itself: that would need the Docker socket, which
+  controls the whole computer.
+- Nothing about your setup or your music is sent: the check is a plain request for the release list. Turn it off on the
+  Updates page, or for good with `UPDATE_CHECK=off`. The page's choices are kept in the data folder
+  (`update.json`).
+
+**Tests**
+- The update check is tested without reaching GitHub: release notes are escaped, a dismissed banner comes
+  back after a week or for a newer version, a failed check says why and tries again sooner, and the page and
+  its buttons need the login.
+- The release refuses a tag that isn't the version in `playlist_maker.py`, and a test keeps that version the same as the
+  newest section here.
+
+**Docs**
+- The features guide has an Updates section, Troubleshooting covers a check that can't reach GitHub, and each
+  install guide's Updating section points to the Updates page.
+- The README's Safety section now says PlaylistMaker talks to GitHub once a day for the update check, unless you
+  turn it off; before, it said Navidrome only.
+
 ## 1.2.0
 
 The playlists and the playlist form are now separate pages. Upgrading is optional; nothing needs to be done by hand.
