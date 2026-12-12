@@ -723,10 +723,10 @@ def render_form(editing="", nsp=None, error="", preview=""):
 
 def menu(current):
     """The row of links under the title (Settings only where they can be saved), and under it the banner when a
-    newer version is out. Not on the form's page, where Dismiss would lose what was typed."""
+    newer version is out. Not on the form pages (a playlist's, Settings), where Dismiss would lose what was typed."""
     nav = pk.nav([("/", "Playlists")] + ([("/settings", "Settings")] if pk.can_write(DATA_DIR) else [])
                  + [("/updates", "Updates")], current)
-    return nav + ("" if current in ("/new", "/updates") else UPDATES.banner(current))
+    return nav + ("" if current in ("/new", "/settings", "/updates") else UPDATES.banner(current))
 
 
 def render_updates():

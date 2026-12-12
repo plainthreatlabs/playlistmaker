@@ -135,8 +135,9 @@ To stop using the account, empty its user name on the Settings page, and remove 
 PlaylistMaker tells you when a new version is out. Once a day it asks GitHub for its list of releases; nothing
 about your setup or your music is sent. When there is a newer version:
 
-- a banner under the row of links says so, with a link to the **Updates** page. **Dismiss** hides it for a
-  week; a version newer still brings it back at once.
+- a banner under the row of links says so, with a link to the **Updates** page (not on a playlist's page or
+  Settings, where **Dismiss** would lose what you typed). **Dismiss** hides it for a week; a version newer
+  still brings it back at once.
 - the **Updates** page (in the row of links) shows each newer version's release notes and the steps to
   update for each kind of install.
 

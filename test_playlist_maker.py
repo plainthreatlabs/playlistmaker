@@ -527,15 +527,22 @@ class UpdatesPage(unittest.TestCase):
         self.assertEqual(r.status, 403)
         self.assertTrue(pm.UPDATES.auto())
 
-    def test_the_banner_shows_under_the_menu_but_not_on_the_form(self):
+    def test_the_banner_shows_under_the_menu_but_not_on_the_forms(self):
         pm.UPDATES.check()
-        for path in ("/", "/settings"):
-            self.assertIn("PlaylistMaker 9.0.0 is available", self.call("GET", path, GOOD).text)
-            self.assertIn('href="/updates">Updates</a>', self.call("GET", path, GOOD).text)
-        self.assertNotIn("9.0.0 is available", self.call("GET", "/new", GOOD).text)
-        r = self.call("POST", "/updates/dismiss", GOOD, {"back": "/settings"}, origin=self.base)
-        self.assertEqual((r.status, r.getheader("Location")), (303, "/settings"))
+        page = self.call("GET", "/", GOOD).text
+        self.assertIn("PlaylistMaker 9.0.0 is available", page)
+        self.assertIn('href="/updates">Updates</a>', page)
+        for path in ("/new", "/settings"):                  # Dismiss there would lose what was typed
+            page = self.call("GET", path, GOOD).text
+            self.assertNotIn("9.0.0 is available", page)
+            self.assertIn('href="/updates">Updates</a>', page)
+        r = self.call("POST", "/updates/dismiss", GOOD, {"back": "/"}, origin=self.base)
+        self.assertEqual((r.status, r.getheader("Location")), (303, "/"))
         self.assertNotIn("9.0.0 is available", self.call("GET", "/", GOOD).text)
+
+    def test_another_updates_path_is_not_found(self):
+        r = self.call("POST", "/updates/other", GOOD, {}, origin=self.base)
+        self.assertEqual(r.status, 404)
 
     def test_version_is_the_newest_in_the_changelog(self):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "CHANGELOG.md"), encoding="utf-8") as f:
