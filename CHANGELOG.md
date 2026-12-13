@@ -3,6 +3,23 @@
 What changed in each version of PlaylistMaker. The release page on GitHub is made from the section for its tag
 (`.github/workflows/release.yml`), so a new version gets its section here before the tag is pushed.
 
+## 1.4.0
+
+A new look for PlaylistMaker's pages. Upgrading is optional; nothing needs to be done by hand, and nothing
+about how PlaylistMaker works has changed.
+
+**Changed**
+- Each page opens with a dark panel holding the title, the buttons and the row of links. The rest of the page is
+  a cool grey with white panels, and headings use a condensed label face. The fonts are ones your device
+  already has, so nothing is downloaded.
+
+**Tests**
+- The menu that opens a page moves into the top panel and nothing else does, and the fonts fit inside a style
+  attribute.
+
+**Docs**
+- The screenshots in the README and the guides show the new look.
+
 ## 1.3.0
 
 PlaylistMaker now tells you when a new version is out. Upgrading is optional; nothing needs to be done by hand.

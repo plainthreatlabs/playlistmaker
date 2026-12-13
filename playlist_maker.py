@@ -27,7 +27,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pagekit as pk  # noqa: E402
 import updates  # noqa: E402
 
-VERSION = "1.3.0"       # the release this is; the release workflow refuses a tag that doesn't match it
+VERSION = "1.4.0"       # the release this is; the release workflow refuses a tag that doesn't match it
 
 PORT = int(os.environ.get("PORT", "9718"))
 DIR = os.environ.get("PLAYLIST_DIR", "/playlists")
@@ -479,13 +479,14 @@ LOGO = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width
         '<path d="M21 50V14h10a13 13 0 0 1 0 26h-10" fill="none" stroke="#f7f5ef" stroke-width="7" stroke-linecap="round" '
         'stroke-linejoin="round"/><circle cx="32" cy="27" r="5" fill="#f2a93b"/></svg>')
 BRAND_CSS = ('h1::before{content:"";display:inline-block;width:1.3em;height:1.3em;margin-right:.42em;vertical-align:-.3em;'
+             'border-radius:22%;box-shadow:0 0 0 1px #4a5560;'   # a ring: the dark mark sits on the dark top panel
              f'background:url("data:image/svg+xml,{urllib.parse.quote(LOGO)}") center/contain no-repeat}}')
 ICON_HEADERS = {"Cache-Control": "public, max-age=86400"}
 
 # Labels, inputs, buttons, hints and the menu row come from pagekit, the same in every app; this is only what this
 # page has of its own.
 CSS = BRAND_CSS + """
-.pf{background:#fff;border:1px solid %(line)s;border-radius:8px;padding:6px 18px 18px;margin:0 0 20px}
+.pf{background:#fff;border-radius:6px;padding:6px 18px 18px;margin:0 0 20px}
 .pf>h2:first-child{margin-top:18px}.head .cact{margin:0}
 .pf label{display:block;font-weight:600;font-size:13.5px;margin:14px 0 4px}
 .pf input[type=text],.pf input[type=password],.pf input[type=number],.pf input[type=date],.pf select{width:100%%;
@@ -493,7 +494,7 @@ CSS = BRAND_CSS + """
 .pf .row{display:grid;grid-template-columns:1.2fr 1.4fr 1.6fr auto;gap:8px;align-items:start;margin:0 0 8px}
 .pf .row .vals{display:flex;gap:8px}.pf .row .vals>*{flex:1;min-width:0}
 .pf .row .vals .unit{flex:none;align-self:center;color:%(muted)s;font-size:14px}
-.pf .rm{padding:9px 14px;min-height:42px}.pf .rm:hover{background:#f4f3ef}
+.pf .rm{padding:9px 14px;min-height:42px}.pf .rm:hover{border-color:%(muted)s}
 .pf .two{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
 .pf .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
 .pf .actions button,.pf .actions a.btn{padding:10px 18px;font-size:15px}

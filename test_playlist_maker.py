@@ -21,6 +21,7 @@ ENV_KEYS = ("PAGE_USER", "PAGE_PASSWORD", "NAVIDROME_URL", "NAVIDROME_USER", "NA
 for k in ENV_KEYS:          # a known start, whatever the container has
     os.environ.pop(k, None)
 
+import pagekit as pk  # noqa: E402
 import playlist_maker as pm  # noqa: E402
 
 pm.LOGIN_WAIT = 0.05     # the wait after a wrong login has its own test; the others needn't take 2 s each
@@ -721,6 +722,34 @@ class Setup(unittest.TestCase):
         pm.SETTINGS_FILE = os.path.join(pm.DATA_DIR, "settings.json")
         self.assertIn("can't save settings", self.call("GET", "/setup").text)
         self.assertIn("can't save settings", self.call("POST", "/setup", form=self.form()).text)
+
+
+class Look(unittest.TestCase):
+    """The page shell: the menu and the figures that open a page move into its top panel."""
+
+    def test_the_menu_and_figures_move_into_the_top_panel(self):
+        menu = pk.nav([("/", "One"), ("/two", "Two")], "/")
+        html = pk.page("T", menu + '<table class="tiles"><tr><td>2</td></tr></table><p>rest</p>')
+        top, main = html.split("<main>", 1)
+        self.assertIn('<nav class="nav"', top)
+        self.assertIn('<table class="tiles"', top)
+        self.assertEqual(main.count("<nav"), 0)
+        self.assertTrue(main.startswith("<p>rest</p>"))
+
+    def test_only_what_opens_the_page_moves(self):
+        html = pk.page("T", "<p>first</p>" + pk.nav([("/", "One")], "/"))
+        top, main = html.split("<main>", 1)
+        self.assertNotIn("<nav", top)
+        self.assertIn("<nav", main)
+
+    def test_the_font_stacks_fit_in_a_style_attribute(self):
+        self.assertNotIn('"', pk.FONT + pk.LABEL)                # they go inside style="..."
+        self.assertIn(f'font-family:{pk.LABEL}', pk.section("Heading"))
+
+    def test_a_page_that_reloads_itself_does_not_blink_each_time(self):
+        once_more = pk.page("T", "", refresh="5").count(pk.NO_BLINK) - pk.page("T", "").count(pk.NO_BLINK)
+        self.assertEqual(once_more, 1)                            # the reduced-motion rule reads the same
+        self.assertIn("!important", pk.NO_BLINK)                # the blinking rule is more specific than this one
 
 
 if __name__ == "__main__":
