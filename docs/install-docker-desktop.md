@@ -24,12 +24,27 @@ Desktop's settings.
 
 ## 2. Make a folder for PlaylistMaker
 
-Make a folder named `playlistmaker`, for example in Documents. Download
-[`compose.example.yaml`](https://raw.githubusercontent.com/plainthreatlabs/playlistmaker/main/compose.example.yaml)
-into it (right-click the link, **Save link as**) and name the file `compose.yaml`.
+Make a folder named `playlistmaker`, for example in Documents.
 
-Windows hides file endings by default. If the file is really named `compose.yaml.txt`, Docker won't find
-it: in File Explorer choose **View**, **Show**, **File name extensions** and check.
+Open a terminal in that folder:
+
+- **Windows:** open the folder in File Explorer, click the address bar, type `powershell` and press Enter.
+- **Mac:** open Terminal, type `cd ` (with the space), drag the folder onto the window and press Return.
+
+Then download PlaylistMaker's Compose file into it, already named `compose.yaml`
+([this file](../compose.example.yaml), if you want to read it first). On Windows:
+
+```
+curl.exe -fsSLo compose.yaml https://raw.githubusercontent.com/plainthreatlabs/playlistmaker/main/compose.example.yaml
+```
+
+On a Mac:
+
+```
+curl -fsSLo compose.yaml https://raw.githubusercontent.com/plainthreatlabs/playlistmaker/main/compose.example.yaml
+```
+
+The command prints nothing when it works.
 
 Open `compose.yaml` in a text editor (Notepad, TextEdit) and change `/path/to/music/Playlists` to your
 playlists folder, keeping `:/playlists` after it:
@@ -41,12 +56,7 @@ Docker Desktop lets the container write to folders on your computer, so there ar
 
 ## 3. Start PlaylistMaker
 
-Open a terminal in that folder:
-
-- **Windows:** open the folder in File Explorer, click the address bar, type `powershell` and press Enter.
-- **Mac:** open Terminal, type `cd ` (with the space), drag the folder onto the window and press Return.
-
-Then run:
+In the same terminal, run:
 
 ```
 docker compose up -d
@@ -93,7 +103,7 @@ Then see [Using each feature](features.md).
 When a new version is out, PlaylistMaker's page shows a banner, and its **Updates** page has the release
 notes and these same steps.
 
-Open a terminal in the `playlistmaker` folder as in step 3, then:
+Open a terminal in the `playlistmaker` folder as in step 2, then:
 
 ```
 docker compose pull
